@@ -30,5 +30,6 @@ def products(bbox):
     for e, n in tiles(bbox, 1):
         yield "dgm1", f"dgm/dgm1/{e}_{n}.tif", f"{e}_{n}.tif"
         yield "dop20", f"dop20/data/32{e}_{n}.tif", f"32{e}_{n}.tif"
+        yield "dom20", f"dom20/DOM/32{e}_{n}_20_DOM.tif", f"32{e}_{n}.tif"
     for e, n in tiles(bbox, 2):
         yield "lod2", f"lod2/citygml/{e}_{n}.gml", f"{e}_{n}.gml"

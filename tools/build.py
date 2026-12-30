@@ -13,6 +13,7 @@ from lxml import etree
 from PIL import Image
 
 from common import OUT, RAW, load_config, products
+from trees import find_trees
 
 Image.MAX_IMAGE_PIXELS = None
 GML = "{http://www.opengis.net/gml}"
@@ -125,7 +126,7 @@ def skirt(rings, terrain, bbox):
 
 def build_buildings(bbox, names, origin, terrain):
     e0, n0, e1, n1 = bbox
-    walls, colors, roofs, footprints, decks = [], [], [], [], {}
+    walls, colors, roofs, footprints, outlines, decks = [], [], [], [], [], {}
     count = 0
     for name in names:
         for _, el in etree.iterparse(str(require("lod2", name)), tag="{*}Building", resolve_entities=False):
@@ -158,6 +159,7 @@ def build_buildings(bbox, names, origin, terrain):
                 roofs.append(local(tris, origin).reshape(-1, 3))
                 if bridge:
                     deck_cells(tris, bbox, decks)
+            outlines += [rings[0][:, :2] for rings in surfaces["GroundSurface"]]
             for rings in surfaces["GroundSurface"] if not bridge else []:
                 footprints.append([[round(float(p[0] - origin[0]), 2), round(float(origin[1] - p[1]), 2)] for p in rings[0]])
     for filename, parts, dtype in (("walls.bin", walls, "<f4"), ("wall_colors.bin", colors, "u1"), ("roofs.bin", roofs, "<f4")):
@@ -166,12 +168,23 @@ def build_buildings(bbox, names, origin, terrain):
     (OUT / "footprints.json").write_text(json.dumps(footprints))
     # [Rasterzelle, Höhe]: hier läuft man auf der Brücke statt im Bachbett
     (OUT / "decks.json").write_text(json.dumps([[c, round(h - origin[2], 2)] for c, h in decks.items()]))
-    return count
+    return count, outlines
+
+
+def build_trees(bbox, names, origin, terrain, outlines):
+    """trees.bin: je Baum x, y, z, Höhe, Kronenradius, Rot, Grün, Blau (float32)."""
+    def tiles(product):
+        return [(*(int(v) * 1000 for v in name[2:-4].split("_")), require(product, name)) for name in names[product]]
+
+    trees = find_trees(bbox, terrain, outlines, tiles("dom20"), tiles("dop20"))
+    data = np.column_stack([local(trees[:, :3], origin), trees[:, 3:]])
+    data.astype("<f4").tofile(OUT / "trees.bin")
+    return len(data)
 
 
 def build(cfg):
     bbox = cfg["bbox"]
-    names = {"dgm1": [], "dop20": [], "lod2": []}
+    names = {"dgm1": [], "dop20": [], "dom20": [], "lod2": []}
     for product, _, name in products(bbox):
         names[product].append(name)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -182,7 +195,8 @@ def build(cfg):
     origin = (e, n, ground)
     (terrain - ground).astype("<f4").tofile(OUT / "terrain.bin")
     build_texture(bbox, names["dop20"], cfg["max_texture"])
-    count = build_buildings(bbox, names["lod2"], origin, terrain)
+    count, outlines = build_buildings(bbox, names["lod2"], origin, terrain)
+    tree_count = build_trees(bbox, names, origin, terrain, outlines)
 
     meta = {
         "width": terrain.shape[1],
@@ -192,9 +206,10 @@ def build(cfg):
         "z0": n - bbox[3] + 0.5,
         "extent": [bbox[0] - e, n - bbox[3], bbox[2] - e, n - bbox[1]],
         "buildings": count,
+        "trees": tree_count,
     }
     (OUT / "meta.json").write_text(json.dumps(meta))
-    print(f"Fertig: {terrain.shape[1]} x {terrain.shape[0]} m, {count} Gebäude -> {OUT}")
+    print(f"Fertig: {terrain.shape[1]} x {terrain.shape[0]} m, {count} Gebäude, {tree_count} Bäume -> {OUT}")
 
 
 if __name__ == "__main__":

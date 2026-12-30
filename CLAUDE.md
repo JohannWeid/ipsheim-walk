@@ -22,13 +22,15 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Kein Spielinhalt au�
 - Gebiet reicht bis zum östlichen Ortsrand, Startpunkt ist der Marktplatz mit Blick nach Westen zur Kirche.
 - Brücken (Funktion 53001_1800) sind keine Hindernisse: build.py schreibt ihre Fahrbahnhöhe nach decks.json.
 - Gebäude, deren Boden über dem Gelände liegt, bekommen einen Sockel (skirt in build.py).
+- Bäume: tools/trees.py findet sie aus DOM20 minus DGM1, geprüft am Grün des Luftbilds (Höhe, Kronenradius
+  und Farbe sind echt, die Kronenform nicht). web/trees.js zeichnet sie, Stämme sind Hindernisse.
+  Hecken unter 2,5 m fehlen. Nadelbäume werden nicht unterschieden.
 - --burg ist noch nicht mit echten Daten getestet.
 
 ## Nächste Schritte (nach Absprache)
-1. Bäume (aus DOM20/Laserdaten oder OpenStreetMap)
-2. Fassaden: Fenster, Türen, Fachwerk prozedural
-3. Markante Gebäude (Rathaus, Kirche, Burg) nach eigenen Fotos modellieren
-4. Minikarte, Straßennamen, Touch-Steuerung
+1. Fassaden: Fenster, Türen, Fachwerk prozedural
+2. Markante Gebäude (Rathaus, Kirche, Burg) nach eigenen Fotos modellieren
+3. Minikarte, Straßennamen, Touch-Steuerung
 
 ## Regeln
 - Die Quellenangabe in web/index.html bleibt sichtbar (CC BY 4.0).

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { PointerLockControls } from "three/addons/controls/PointerLockControls.js";
+import { addTrees } from "./trees.js";
 
 const EYE = 1.7, RADIUS = 0.35, WALK = 1.6 * 2, RUN = 9;
 const overlay = document.getElementById("overlay");
@@ -12,9 +13,9 @@ async function load(name, type) {
 
 async function main() {
   const meta = await load("meta.json", "json");
-  const [terrainBuf, wallBuf, colorBuf, roofBuf, footprints, decks, groundTex] = await Promise.all([
+  const [terrainBuf, wallBuf, colorBuf, roofBuf, footprints, decks, treeBuf, groundTex] = await Promise.all([
     load("terrain.bin"), load("walls.bin"), load("wall_colors.bin"), load("roofs.bin"),
-    load("footprints.json", "json"), load("decks.json", "json"), new THREE.TextureLoader().loadAsync("data/ground.jpg"),
+    load("footprints.json", "json"), load("decks.json", "json"), load("trees.bin"), new THREE.TextureLoader().loadAsync("data/ground.jpg"),
   ]);
   const heights = new Float32Array(terrainBuf);
   const { width: W, height: H, x0, z0, extent: [minX, minZ, maxX, maxZ] } = meta;
@@ -82,6 +83,7 @@ async function main() {
   });
   mesh(roofBuf, new THREE.MeshLambertMaterial({ map: groundTex, side: THREE.DoubleSide }),
     (g, pos) => g.setAttribute("uv", planarUV(pos)));
+  const trunks = addTrees(scene, new Float32Array(treeBuf));
 
   // Kollision: Gebäudegrundrisse in einem groben Gitter
   const CELL = 20, grid = new Map();
@@ -93,6 +95,12 @@ async function main() {
         if (!grid.has(key)) grid.set(key, []);
         grid.get(key).push(poly);
       }
+  }
+  const trunkGrid = new Map(); // Stämme, je Zelle
+  for (const t of trunks) {
+    const key = `${Math.floor(t[0] / CELL)},${Math.floor(t[1] / CELL)}`;
+    if (!trunkGrid.has(key)) trunkGrid.set(key, []);
+    trunkGrid.get(key).push(t);
   }
   function blocked(x, z) {
     if (x < minX + 1 || x > maxX - 1 || z < minZ + 1 || z > maxZ - 1) return true;
@@ -107,6 +115,9 @@ async function main() {
       }
       if (inside) return true;
     }
+    for (let i = Math.floor((x - 1) / CELL); i <= Math.floor((x + 1) / CELL); i++)
+      for (let j = Math.floor((z - 1) / CELL); j <= Math.floor((z + 1) / CELL); j++)
+        for (const [tx, tz, r] of trunkGrid.get(`${i},${j}`) ?? []) if (Math.hypot(x - tx, z - tz) < r + RADIUS) return true;
     return false;
   }
   // Lauffläche = Gelände, auf Brücken deren Fahrbahn

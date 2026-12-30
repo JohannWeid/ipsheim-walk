@@ -1,0 +1,112 @@
+"""Bäume aus Oberflächenmodell (DOM20) minus Gelände (DGM1), geprüft am Grün des Luftbilds (DOP20)."""
+import numpy as np
+import tifffile
+from PIL import Image, ImageDraw
+from scipy import ndimage
+from scipy.spatial import cKDTree
+
+RES = 2  # Rasterzellen pro Meter
+MIN_HEIGHT, MAX_HEIGHT = 2.5, 45.0
+MIN_RADIUS, MAX_RADIUS = 0.8, 7.0
+
+
+def mosaic(bbox, tiles):
+    """Kacheln (e, n, Pfad) zu einem Raster mit RES Zellen pro Meter zusammensetzen, Zeile 0 = Norden."""
+    e0, n0, e1, n1 = bbox
+    out = None
+    for e, n, path in tiles:
+        tile = tifffile.imread(path)
+        bands = tile[..., None] if tile.ndim == 2 else tile[..., :3]
+        small = np.stack([np.asarray(Image.fromarray(bands[..., i].astype(np.float32)).resize((1000 * RES, 1000 * RES), Image.BOX))
+                          for i in range(bands.shape[2])], axis=-1)
+        if out is None:
+            out = np.full(((n1 - n0) * RES, (e1 - e0) * RES, small.shape[2]), np.nan, np.float32)
+        x0, x1 = max(e0, e), min(e1, e + 1000)
+        y0, y1 = max(n0, n), min(n1, n + 1000)
+        out[(n1 - y1) * RES:(n1 - y0) * RES, (x0 - e0) * RES:(x1 - e0) * RES] = \
+            small[(n + 1000 - y1) * RES:(n + 1000 - y0) * RES, (x0 - e) * RES:(x1 - e) * RES]
+    return out
+
+
+def crowns(rows, cols, cr, cc):
+    """Ordnet jede Kronenzelle dem nächsten Gipfel zu: (nah genug, Gipfel, Abstand, Radius je Gipfel in m)."""
+    dist, owner = cKDTree(np.column_stack([rows, cols])).query(np.column_stack([cr, cc]), distance_upper_bound=MAX_RADIUS * RES)
+    near = np.isfinite(dist)
+    radius = np.sqrt(np.bincount(owner[near], minlength=len(rows)) / np.pi) / RES
+    return near, owner, dist, radius
+
+
+def find_trees(bbox, terrain, polygons, dom_tiles, dop_tiles):
+    """Liefert je Baum: Ost, Nord, Höhe des Stammfußes, Baumhöhe, Kronenradius, Rot, Grün, Blau (0-255).
+
+    polygons: Grundrisse von Gebäuden und Brücken als Listen von (Ost, Nord), dort gibt es keine Bäume.
+    """
+    e0, n0, e1, n1 = bbox
+    size = ((e1 - e0) * RES, (n1 - n0) * RES)
+    surface = mosaic(bbox, dom_tiles)[..., 0]
+    ground = np.asarray(Image.fromarray(terrain).resize(size, Image.BILINEAR))
+    height = np.where((surface > -100) & (surface < 4000), surface - ground, 0)
+
+    # Gebäude samt Dachüberstand ausblenden
+    mask = Image.new("L", size)
+    draw = ImageDraw.Draw(mask)
+    for poly in polygons:
+        draw.polygon([((e - e0) * RES, (n1 - n) * RES) for e, n in poly], fill=1)
+    to_house = ndimage.distance_transform_edt(np.asarray(mask) == 0) / RES
+    built = to_house <= 1
+
+    rgb = mosaic(bbox, dop_tiles)
+    smooth_rgb = np.stack([ndimage.gaussian_filter(rgb[..., i], 1.0) for i in range(3)], axis=-1)
+    total = smooth_rgb.sum(axis=-1) + 1
+    green = (2 * smooth_rgb[..., 1] - smooth_rgb[..., 0] - smooth_rgb[..., 2]) / total
+
+    canopy = (height > MIN_HEIGHT) & (height < MAX_HEIGHT) & ~built
+    canopy = ndimage.binary_opening(canopy, iterations=1)
+    smooth = ndimage.gaussian_filter(np.where(canopy, height, 0), 1.2)
+
+    # Kronengipfel: höchster Punkt im Umkreis, der mit der Baumhöhe wächst
+    peaks = np.zeros(canopy.shape, bool)
+    for low, high, radius in ((0, 6, 1.5), (6, 12, 2.25), (12, 20, 3.0), (20, 99, 3.75)):
+        r = round(radius * RES)
+        yy, xx = np.mgrid[-r:r + 1, -r:r + 1]
+        top = smooth == ndimage.maximum_filter(smooth, footprint=xx ** 2 + yy ** 2 <= r * r)
+        peaks |= top & (smooth >= low) & (smooth < high)
+    rows, cols = np.nonzero(peaks & canopy)
+
+    if not len(rows):
+        return np.zeros((0, 8))
+
+    # Lücken in dichten Gehölzen: wo keine Krone hinreicht, kommt mitten in die Lücke ein weiterer Baum
+    cr, cc = np.nonzero(canopy)
+    near, owner, dist, radius = crowns(rows, cols, cr, cc)
+    covered = np.zeros(len(cr), bool)
+    covered[near] = dist[near] <= radius[owner[near]] * RES
+    gaps = np.zeros(canopy.shape, bool)
+    gaps[cr[~covered], cc[~covered]] = True
+    depth = ndimage.distance_transform_edt(gaps)
+    depth += np.random.default_rng(0).random(depth.shape) * 1e-3  # Gleichstände auflösen
+    extra = (depth == ndimage.maximum_filter(depth, size=4 * RES + 1)) & (depth >= 1.25 * RES)
+    more_rows, more_cols = np.nonzero(extra)
+    rows, cols = np.append(rows, more_rows), np.append(cols, more_cols)
+
+    near, owner, dist, radius = crowns(rows, cols, cr, cc)
+    cr, cc, owner, dist = cr[near], cc[near], owner[near], dist[near]
+    # Farbe nur aus dem Kronenkern, am Rand mischen sich Schatten und Nachbarn hinein
+    core = dist <= np.maximum(0.6 * radius[owner] * RES, 1)
+    cr, cc, owner = cr[core], cc[core], owner[core]
+    cells = np.bincount(owner, minlength=len(rows))
+    mean = lambda values: np.bincount(owner, values, minlength=len(rows)) / np.maximum(cells, 1)
+    greenness = mean(green[cr, cc])
+    color = np.column_stack([mean(rgb[cr, cc, i]) for i in range(3)])
+    tall = ndimage.maximum_filter(height * canopy, size=3)[rows, cols]
+
+    # Schwellen an bekannten Stellen im Luftbild gemessen: Hausschatten wirken leicht grünlich,
+    # Blutbuchen und Blutpflaumen sind dunkel mit violettem Stich
+    house = to_house[rows, cols]
+    red, blue, bright = color[:, 0], color[:, 2], color.mean(axis=1)
+    leafy = greenness > np.where((house < 3) & (radius < 2.2), 0.058, 0.02)
+    purple = (greenness < -0.025) & (bright > 55) & (bright < 95) & (np.abs(red - blue) < 10) & (house > 3) & (radius > 1.2)
+    keep = (radius >= MIN_RADIUS) & (leafy | purple) & (tall < MAX_HEIGHT)
+    trees = np.column_stack([e0 + (cols + 0.5) / RES, n1 - (rows + 0.5) / RES, ground[rows, cols], tall,
+                             np.minimum(radius, MAX_RADIUS), color])
+    return trees[keep]

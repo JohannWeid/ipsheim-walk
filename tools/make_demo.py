@@ -46,6 +46,15 @@ def main():
             img = np.full((5000, 5000, 3), (110, 140, 80), np.uint8)
             img[::250] = img[:, ::250] = (150, 150, 140)
             tifffile.imwrite(path, img, photometric="rgb", compression="deflate")
+        elif product == "dom20":
+            # Gelände plus eine Reihe halbkugelförmiger Bäume südlich der Häuser
+            e, n = (int(v) * 1000 for v in name[2:-4].split("_"))
+            ee, nn = e + 0.1 + 0.2 * np.arange(5000)[None, :], n + 999.9 - 0.2 * np.arange(5000)[:, None]
+            surface = height(ee, nn)
+            for i in range(-4, 5):
+                d2 = (ee - se - i * 18) ** 2 + (nn - sn + 40) ** 2
+                surface = np.maximum(surface, np.where(d2 < 9, height(ee, nn) + 5 + np.sqrt(np.maximum(9 - d2, 0)), 0))
+            tifffile.imwrite(path, surface.astype(np.float32), compression="deflate")
         else:
             e, n = (int(v) * 1000 for v in name[:-4].split("_"))
             houses = []
