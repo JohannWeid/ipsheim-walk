@@ -25,10 +25,16 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Kein Spielinhalt au�
 - Bäume: tools/trees.py findet sie aus DOM20 minus DGM1, geprüft am Grün des Luftbilds (Höhe, Kronenradius
   und Farbe sind echt, die Kronenform nicht). web/trees.js zeichnet sie, Stämme sind Hindernisse.
   Hecken unter 2,5 m fehlen. Nadelbäume werden nicht unterschieden.
+- Fassaden: tools/facades.py setzt Fenster, Türen, Tore und Läden nach Nutzung, Adresse, Traufhöhe und danach,
+  was vor der Wand liegt (Türen dort, wo es frei und gepflastert ist). Nicht echt, nur plausibel. Fester Zufall
+  je Gebäude. web/facades.js malt die Texturen selbst.
+- Überdachungen (51009_1610) sind offen gezeichnet und begehbar.
+- build.py sortiert Wand und Dach nach Neigung statt nach Bezeichnung und schließt Löcher: Bei einigen Gebäuden
+  (z. B. Marktplatz 12) sind die LoD2-Daten fehlerhaft.
 - --burg ist noch nicht mit echten Daten getestet.
 
 ## Nächste Schritte (nach Absprache)
-1. Fassaden: Fenster, Türen, Fachwerk prozedural
+1. Fachwerk und echte Wandfarben (braucht Angaben oder eigene Fotos, steht nicht in den Geodaten)
 2. Markante Gebäude (Rathaus, Kirche, Burg) nach eigenen Fotos modellieren
 3. Minikarte, Straßennamen, Touch-Steuerung
 

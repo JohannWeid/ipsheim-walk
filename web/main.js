@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { PointerLockControls } from "three/addons/controls/PointerLockControls.js";
+import { addFacades } from "./facades.js";
 import { addTrees } from "./trees.js";
 
 const EYE = 1.7, RADIUS = 0.35, WALK = 1.6 * 2, RUN = 9;
@@ -13,9 +14,10 @@ async function load(name, type) {
 
 async function main() {
   const meta = await load("meta.json", "json");
-  const [terrainBuf, wallBuf, colorBuf, roofBuf, footprints, decks, treeBuf, groundTex] = await Promise.all([
+  const [terrainBuf, wallBuf, colorBuf, roofBuf, footprints, decks, treeBuf, facadeBuf, groundTex] = await Promise.all([
     load("terrain.bin"), load("walls.bin"), load("wall_colors.bin"), load("roofs.bin"),
-    load("footprints.json", "json"), load("decks.json", "json"), load("trees.bin"), new THREE.TextureLoader().loadAsync("data/ground.jpg"),
+    load("footprints.json", "json"), load("decks.json", "json"), load("trees.bin"), load("facades.bin"),
+    new THREE.TextureLoader().loadAsync("data/ground.jpg"),
   ]);
   const heights = new Float32Array(terrainBuf);
   const { width: W, height: H, x0, z0, extent: [minX, minZ, maxX, maxZ] } = meta;
@@ -83,6 +85,7 @@ async function main() {
   });
   mesh(roofBuf, new THREE.MeshLambertMaterial({ map: groundTex, side: THREE.DoubleSide }),
     (g, pos) => g.setAttribute("uv", planarUV(pos)));
+  addFacades(scene, new Float32Array(facadeBuf));
   const trunks = addTrees(scene, new Float32Array(treeBuf));
 
   // Kollision: Gebäudegrundrisse in einem groben Gitter

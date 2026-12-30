@@ -3,7 +3,10 @@
 Ein kleines Browserspiel: zu Fuß durch den Markt Ipsheim in Mittelfranken laufen.
 Gelände, Luftbild, Gebäude und Bäume stammen aus den offenen Geodaten der Bayerischen Vermessungsverwaltung.
 
-![Blick über die Dächer auf die Kirche St. Johannis](docs/screenshot.jpg)
+![Blick die Straße entlang zur Kirche St. Johannis](docs/screenshot.jpg)
+
+Lage, Form und Höhe der Gebäude und Bäume sind echt. Fenster, Türen, Tore, Läden und Wandfarben sind nach
+Regeln erfunden und zeigen nicht das wirkliche Aussehen der Häuser.
 
 ## Starten
 

@@ -36,10 +36,17 @@ def crowns(rows, cols, cr, cc):
     return near, owner, dist, radius
 
 
-def find_trees(bbox, terrain, polygons, dom_tiles, dop_tiles):
+def greenness(rgb):
+    """Grünanteil je Zelle: über 0 grün, um 0 grau, darunter rötlich."""
+    smooth = np.stack([ndimage.gaussian_filter(rgb[..., i], 1.0) for i in range(3)], axis=-1)
+    return (2 * smooth[..., 1] - smooth[..., 0] - smooth[..., 2]) / (smooth.sum(axis=-1) + 1)
+
+
+def find_trees(bbox, terrain, polygons, dom_tiles, rgb, green):
     """Liefert je Baum: Ost, Nord, Höhe des Stammfußes, Baumhöhe, Kronenradius, Rot, Grün, Blau (0-255).
 
     polygons: Grundrisse von Gebäuden und Brücken als Listen von (Ost, Nord), dort gibt es keine Bäume.
+    rgb, green: Luftbild und Grünanteil mit RES Zellen pro Meter.
     """
     e0, n0, e1, n1 = bbox
     size = ((e1 - e0) * RES, (n1 - n0) * RES)
@@ -54,11 +61,6 @@ def find_trees(bbox, terrain, polygons, dom_tiles, dop_tiles):
         draw.polygon([((e - e0) * RES, (n1 - n) * RES) for e, n in poly], fill=1)
     to_house = ndimage.distance_transform_edt(np.asarray(mask) == 0) / RES
     built = to_house <= 1
-
-    rgb = mosaic(bbox, dop_tiles)
-    smooth_rgb = np.stack([ndimage.gaussian_filter(rgb[..., i], 1.0) for i in range(3)], axis=-1)
-    total = smooth_rgb.sum(axis=-1) + 1
-    green = (2 * smooth_rgb[..., 1] - smooth_rgb[..., 0] - smooth_rgb[..., 2]) / total
 
     canopy = (height > MIN_HEIGHT) & (height < MAX_HEIGHT) & ~built
     canopy = ndimage.binary_opening(canopy, iterations=1)
@@ -96,7 +98,7 @@ def find_trees(bbox, terrain, polygons, dom_tiles, dop_tiles):
     cr, cc, owner = cr[core], cc[core], owner[core]
     cells = np.bincount(owner, minlength=len(rows))
     mean = lambda values: np.bincount(owner, values, minlength=len(rows)) / np.maximum(cells, 1)
-    greenness = mean(green[cr, cc])
+    leaf = mean(green[cr, cc])
     color = np.column_stack([mean(rgb[cr, cc, i]) for i in range(3)])
     tall = ndimage.maximum_filter(height * canopy, size=3)[rows, cols]
 
@@ -104,8 +106,8 @@ def find_trees(bbox, terrain, polygons, dom_tiles, dop_tiles):
     # Blutbuchen und Blutpflaumen sind dunkel mit violettem Stich
     house = to_house[rows, cols]
     red, blue, bright = color[:, 0], color[:, 2], color.mean(axis=1)
-    leafy = greenness > np.where((house < 3) & (radius < 2.2), 0.058, 0.02)
-    purple = (greenness < -0.025) & (bright > 55) & (bright < 95) & (np.abs(red - blue) < 10) & (house > 3) & (radius > 1.2)
+    leafy = leaf > np.where((house < 3) & (radius < 2.2), 0.058, 0.02)
+    purple = (leaf < -0.025) & (bright > 55) & (bright < 95) & (np.abs(red - blue) < 10) & (house > 3) & (radius > 1.2)
     keep = (radius >= MIN_RADIUS) & (leafy | purple) & (tall < MAX_HEIGHT)
     trees = np.column_stack([e0 + (cols + 0.5) / RES, n1 - (rows + 0.5) / RES, ground[rows, cols], tall,
                              np.minimum(radius, MAX_RADIUS), color])

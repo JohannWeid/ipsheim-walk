@@ -5,6 +5,7 @@ Lokale Koordinaten wie in three.js: x = Ost, y = Höhe, z = Süd, Ursprung = Sta
 import argparse
 import json
 import random
+from collections import Counter, defaultdict
 
 import mapbox_earcut
 import numpy as np
@@ -13,13 +14,15 @@ from lxml import etree
 from PIL import Image
 
 from common import OUT, RAW, load_config, products
-from trees import find_trees
+from facades import build_facades, kind_of
+from trees import RES, find_trees, greenness, mosaic
 
 Image.MAX_IMAGE_PIXELS = None
 GML = "{http://www.opengis.net/gml}"
 BRIDGE = "53001_1800"  # Gebäudefunktion "Brücke" in den LoD2-Daten
 WALL_COLORS = [(232, 224, 204), (220, 205, 175), (238, 236, 228), (205, 170, 140), (214, 196, 150), (190, 186, 176)]
 BRIDGE_COLOR = (150, 148, 142)
+CANOPY_COLOR = (124, 102, 80)
 
 
 def require(product, name):
@@ -70,6 +73,48 @@ def ring(element):
     return pts[:-1] if len(pts) > 1 and np.allclose(pts[0], pts[-1]) else pts
 
 
+def ring_area(pts):
+    x, y = pts[:, 0] - pts[0, 0], pts[:, 1] - pts[0, 1]
+    return abs(x @ np.roll(y, -1) - y @ np.roll(x, -1)) / 2
+
+
+def slope(rings):
+    """z-Anteil der Flächennormale: 1 = waagrecht nach oben, 0 = senkrechte Wand, -1 = nach unten."""
+    q = rings[0] - rings[0][0]
+    normal = np.cross(q, np.roll(q, -1, axis=0)).sum(axis=0)
+    return normal[2] / max(np.linalg.norm(normal), 1e-9)
+
+
+def missing_faces(polygons, floor):
+    """Fehlende Flächen eines Gebäudes: geschlossene Züge aus Kanten, an die nur eine Fläche grenzt."""
+    edges = Counter()
+    for ring in (r for rings in polygons for r in rings):
+        pts = [tuple(p) for p in ring.round(2)]
+        edges.update((a, b) for a, b in zip(pts, pts[1:] + pts[:1]) if a != b)
+    follow = defaultdict(list)
+    for (a, b), n in edges.items():
+        if edges.get((b, a), 0) < n and max(a[2], b[2]) > floor + 0.05:
+            follow[b].append(a)
+    faces = []
+    while follow:
+        start = next(iter(follow))
+        path, here = [], start
+        while here in follow:
+            path.append(here)
+            step = follow[here].pop()
+            if not follow[here]:
+                del follow[here]
+            here = step
+        face = np.array(path)
+        if here == start and len(face) >= 3:
+            q = face - face[0]
+            normal = np.cross(q, np.roll(q, -1, axis=0)).sum(axis=0)
+            size = np.linalg.norm(normal)
+            if size > 1 and np.abs(q @ normal / size).max() < 0.3:
+                faces.append([face])
+    return faces
+
+
 def triangulate(rings):
     """Planares 3D-Polygon (außen + Löcher) in Dreiecke zerlegen."""
     pts = np.concatenate(rings)
@@ -106,15 +151,38 @@ def deck_cells(tris, bbox, decks):
                     decks[cell] = max(decks.get(cell, -np.inf), float(height))
 
 
+def ground_at(p, terrain, bbox):
+    row, col = int(bbox[3] - p[1]), int(p[0] - bbox[0])
+    return terrain[min(max(row, 0), terrain.shape[0] - 1), min(max(col, 0), terrain.shape[1] - 1)]
+
+
+def canopy_frame(walls, terrain, bbox):
+    """Überdachung: LoD2 liefert geschlossene Kästen, gezeichnet werden nur Dachkante und Pfosten."""
+    quads, posts = [], []
+    for rings in walls:
+        r = rings[0]
+        q = r - r[0]
+        normal = np.cross(q, np.roll(q, -1, axis=0)).sum(axis=0)
+        for a, b in zip(r, np.roll(r, -1, axis=0)):
+            if (b[0] - a[0]) * -normal[1] + (b[1] - a[1]) * normal[0] >= -0.05 * np.linalg.norm(normal):
+                continue  # nur Oberkanten, sie laufen von außen gesehen nach links
+            drop = np.array([0, 0, 0.3])
+            quads += [a, b, b - drop, a, b - drop, a - drop]
+            posts += [p for p in (a, b) if all(np.hypot(*(p - o)[:2]) > 1.2 for o in posts)]
+    for p in posts:
+        low, high = ground_at(p, terrain, bbox) - 0.2, p[2] - 0.05
+        corners = [p[:2] + np.array(d) * 0.08 for d in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        for (ax, ay), (bx, by) in zip(corners, corners[1:] + corners[:1]):
+            a, b, c, d = (ax, ay, low), (bx, by, low), (bx, by, high), (ax, ay, high)
+            quads += [a, b, c, a, c, d]
+    return np.array(quads).reshape(-1, 3)
+
+
 def skirt(rings, terrain, bbox):
     """Sockel: Wände vom Gebäudeboden hinab ins Gelände, wo der Boden sonst in der Luft hinge."""
-    def ground(p):
-        row, col = int(bbox[3] - p[1]), int(p[0] - bbox[0])
-        return terrain[min(max(row, 0), terrain.shape[0] - 1), min(max(col, 0), terrain.shape[1] - 1)]
-
     quads = []
     for r in rings:
-        low = np.array([ground(p) for p in r]) - 0.3
+        low = np.array([ground_at(p, terrain, bbox) for p in r]) - 0.3
         for i in range(len(r)):
             j = (i + 1) % len(r)
             if r[i, 2] - low[i] > 0.35 or r[j, 2] - low[j] > 0.35:
@@ -127,6 +195,7 @@ def skirt(rings, terrain, bbox):
 def build_buildings(bbox, names, origin, terrain):
     e0, n0, e1, n1 = bbox
     walls, colors, roofs, footprints, outlines, decks = [], [], [], [], [], {}
+    houses, roof_tris = [], []
     count = 0
     for name in names:
         for _, el in etree.iterparse(str(require("lod2", name)), tag="{*}Building", resolve_entities=False):
@@ -138,8 +207,19 @@ def build_buildings(bbox, names, origin, terrain):
                     rings += [ring(i) for i in poly.findall(f"{GML}interior")]
                     if len(rings[0]) >= 3:
                         surfaces[kind].append(rings)
+            # Einige Gebäude haben vertauschte Bezeichnungen und Löcher: nach Neigung sortieren und schließen
+            shell = [rings for polys in surfaces.values() for rings in polys]
+            if shell:
+                floor = min(rings[0][:, 2].min() for rings in shell)
+                upper = [rings for kind in ("WallSurface", "RoofSurface") for rings in surfaces[kind]
+                         if slope(rings) > -0.9 or rings[0][:, 2].max() > floor + 0.05]
+                upper += missing_faces(shell, floor)
+                surfaces["WallSurface"] = [rings for rings in upper if abs(slope(rings)) < 0.1]
+                surfaces["RoofSurface"] = [rings for rings in upper if abs(slope(rings)) >= 0.1]
             every = [r[0] for polys in surfaces.values() for r in polys]
-            bridge = el.findtext("{*}function") == BRIDGE
+            function = el.findtext("{*}function")
+            bridge = function == BRIDGE
+            has_address = el.find(".//{*}ThoroughfareName") is not None
             el.clear()
             if not every:
                 continue
@@ -147,9 +227,14 @@ def build_buildings(bbox, names, origin, terrain):
             if not (e0 <= e < e1 and n0 <= n < n1):
                 continue
             count += 1
-            color = BRIDGE_COLOR if bridge else random.Random(count).choice(WALL_COLORS)
-            sides = [triangulate(rings).reshape(-1, 3) for rings in surfaces["WallSurface"]]
-            if not bridge:
+            canopy = kind_of(function) == "canopy"
+            solid = not bridge and not canopy  # Hindernis mit Wänden
+            color = BRIDGE_COLOR if bridge else CANOPY_COLOR if canopy else random.Random(count).choice(WALL_COLORS)
+            if canopy:
+                sides = [canopy_frame(surfaces["WallSurface"], terrain, bbox)]
+            else:
+                sides = [triangulate(rings).reshape(-1, 3) for rings in surfaces["WallSurface"]]
+            if solid:
                 sides += [skirt(rings, terrain, bbox) for rings in surfaces["GroundSurface"]]
             for tris in sides:
                 walls.append(local(tris, origin))
@@ -157,10 +242,16 @@ def build_buildings(bbox, names, origin, terrain):
             for rings in surfaces["RoofSurface"]:
                 tris = triangulate(rings)
                 roofs.append(local(tris, origin).reshape(-1, 3))
+                if solid:
+                    roof_tris.append(tris)
                 if bridge:
                     deck_cells(tris, bbox, decks)
             outlines += [rings[0][:, :2] for rings in surfaces["GroundSurface"]]
-            for rings in surfaces["GroundSurface"] if not bridge else []:
+            if surfaces["GroundSurface"] and solid:
+                ground = max((rings[0] for rings in surfaces["GroundSurface"]), key=ring_area)
+                area = ring_area(ground)
+                houses.append({"kind": kind_of(function, has_address, area), "area": area, "walls": surfaces["WallSurface"], "ground": ground})
+            for rings in surfaces["GroundSurface"] if solid else []:
                 footprints.append([[round(float(p[0] - origin[0]), 2), round(float(origin[1] - p[1]), 2)] for p in rings[0]])
     for filename, parts, dtype in (("walls.bin", walls, "<f4"), ("wall_colors.bin", colors, "u1"), ("roofs.bin", roofs, "<f4")):
         data = np.concatenate(parts) if parts else np.zeros((0, 3))
@@ -168,18 +259,18 @@ def build_buildings(bbox, names, origin, terrain):
     (OUT / "footprints.json").write_text(json.dumps(footprints))
     # [Rasterzelle, Höhe]: hier läuft man auf der Brücke statt im Bachbett
     (OUT / "decks.json").write_text(json.dumps([[c, round(h - origin[2], 2)] for c, h in decks.items()]))
-    return count, outlines
+    return count, outlines, houses, np.concatenate(roof_tris) if roof_tris else np.zeros((0, 3, 3))
 
 
-def build_trees(bbox, names, origin, terrain, outlines):
-    """trees.bin: je Baum x, y, z, Höhe, Kronenradius, Rot, Grün, Blau (float32)."""
-    def tiles(product):
-        return [(*(int(v) * 1000 for v in name[2:-4].split("_")), require(product, name)) for name in names[product]]
+def tiles(product, names):
+    """(Ost, Nord, Pfad) der 20-cm-Kacheln."""
+    return [(*(int(v) * 1000 for v in name[2:-4].split("_")), require(product, name)) for name in names]
 
-    trees = find_trees(bbox, terrain, outlines, tiles("dom20"), tiles("dop20"))
-    data = np.column_stack([local(trees[:, :3], origin), trees[:, 3:]])
-    data.astype("<f4").tofile(OUT / "trees.bin")
-    return len(data)
+
+def write_points(name, points, origin):
+    """Zeilen aus Ost, Nord, Höhe und weiteren Werten als float32 mit lokalen Koordinaten speichern."""
+    np.column_stack([local(points[:, :3], origin), points[:, 3:]]).astype("<f4").tofile(OUT / name)
+    return len(points)
 
 
 def build(cfg):
@@ -195,8 +286,13 @@ def build(cfg):
     origin = (e, n, ground)
     (terrain - ground).astype("<f4").tofile(OUT / "terrain.bin")
     build_texture(bbox, names["dop20"], cfg["max_texture"])
-    count, outlines = build_buildings(bbox, names["lod2"], origin, terrain)
-    tree_count = build_trees(bbox, names, origin, terrain, outlines)
+    count, outlines, houses, roofs = build_buildings(bbox, names["lod2"], origin, terrain)
+    rgb = mosaic(bbox, tiles("dop20", names["dop20"]))
+    green = greenness(rgb)
+    # trees.bin: x, y, z, Höhe, Kronenradius, Rot, Grün, Blau
+    tree_count = write_points("trees.bin", find_trees(bbox, terrain, outlines, tiles("dom20", names["dom20"]), rgb, green), origin)
+    # facades.bin: x, y, z, Drehung, Breite, Höhe, Art, Rot, Grün, Blau
+    facade_count = write_points("facades.bin", build_facades(bbox, terrain, houses, roofs, green, RES), origin)
 
     meta = {
         "width": terrain.shape[1],
@@ -209,7 +305,7 @@ def build(cfg):
         "trees": tree_count,
     }
     (OUT / "meta.json").write_text(json.dumps(meta))
-    print(f"Fertig: {terrain.shape[1]} x {terrain.shape[0]} m, {count} Gebäude, {tree_count} Bäume -> {OUT}")
+    print(f"Fertig: {terrain.shape[1]} x {terrain.shape[0]} m, {count} Gebäude, {tree_count} Bäume, {facade_count} Fenster und Türen -> {OUT}")
 
 
 if __name__ == "__main__":
