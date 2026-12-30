@@ -6,7 +6,8 @@ Grundlage sind die offenen Geodaten der Bayerischen Vermessungsverwaltung, gezei
 ![Marktplatz mit Brunnen, hinten der Turm der Kirche St. Johannis](docs/screenshot.jpg)
 
 Echt sind Gelände, Lage und Form der Häuser, Straßenverlauf und (wo erfasst) Fahrbahnbreite, Bach- und Bahnlinien, Feldgrenzen
-sowie Lage und Höhe von Bäumen, Büschen und Hecken. Auch das Gelände gleich außerhalb des begehbaren Gebiets ist echt,
+sowie Lage und Höhe von Bäumen, Büschen und Hecken. Höfe, Einfahrten und Vorgärten liegen dort, wo das Luftbild sie zeigt,
+erkannt wird das automatisch und deshalb nicht überall richtig. Auch das Gelände gleich außerhalb des begehbaren Gebiets ist echt,
 aber ohne Gebäude. Die Hügelketten am Horizont dahinter sind erfunden, die Burg Hoheneck ist nicht zu sehen.
 
 Erfunden sind Fenster, Türen, Wandfarben, Kamine, Zäune, Laternen, Bänke, Autos, der Brunnen am Marktplatz,

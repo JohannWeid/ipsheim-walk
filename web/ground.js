@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { painted, splitTriangles } from "./style.js";
 
 const FIELD_HEAD = /* glsl */ `
-  uniform sampler2D uBase, uA, uB, uC;
+  uniform sampler2D uBase, uA, uB, uC, uD;
   uniform vec4 uExtent;
   vec3 meters(sampler2D map, vec2 uv) { return (texture2D(map, uv).rgb * 255.0 - 128.0) / 30.0; }
 `;
@@ -29,10 +29,23 @@ const PAINT = /* glsl */ `
   float path = b.y + wobble * 0.7;
   col = mix(col, rgb(196.0, 168.0, 122.0) * (0.8 + 0.3 * stone.b), cover(path - 0.22, aa + 0.05));
   col = mix(col, rgb(216.0, 192.0, 148.0) * (0.72 + 0.36 * stone.b), cover(path, aa));
-  float yard = a.z + wobble * 0.8;
+  // Beete: dunkle Erde mit Rand im Rasen
+  vec3 lots = meters(uD, uv);
+  float bed = lots.y + wobble * 0.3;
+  col = mix(col, col * 0.8, cover(bed - 0.12, aa + 0.04));
+  col = mix(col, rgb(134.0, 100.0, 72.0) * mix(0.95, 0.66 + 0.5 * stone.b, near), cover(bed, aa));
+  // Pflaster auf Plätzen und am Straßenrand, auf den Höfen dahinter der Belag aus dem Luftbild
+  float yard = a.z + wobble * 0.4;
   col = mix(col, col * 0.84, cover(yard - 0.3, aa + 0.08) * 0.8);
-  vec3 cobble = mix(rgb(214.0, 198.0, 168.0), rgb(226.0, 212.0, 186.0), smoothstep(0.45, 0.55, n1.b));
-  cobble *= mix(0.93, mix(0.74, 1.08, stone.r), near);
+  float sett = mix(0.93, mix(0.74, 1.08, stone.r), near), slabs = mix(0.96, mix(0.8, 1.05, stone.g), near), grain = mix(0.93, 0.76 + 0.3 * stone.b, near);
+  vec3 cobble = mix(rgb(222.0, 210.0, 186.0), rgb(230.0, 219.0, 197.0), smoothstep(0.45, 0.55, n1.b)) * sett;
+  vec2 sway = (n2.ba - 0.5) * 2.4 / (uExtent.zw - uExtent.xy); // unruhige statt gestufter Übergänge
+  int stuff = int(texelFetch(uD, ivec2((uv + sway) * vec2(textureSize(uD, 0))), 0).b * 5.1 + 0.5);
+  vec3 court = stuff == 0 ? rgb(166.0, 160.0, 154.0) * grain : stuff == 1 ? rgb(196.0, 188.0, 176.0) * slabs
+    : stuff == 2 ? rgb(208.0, 182.0, 142.0) * sett : stuff == 3 ? rgb(206.0, 164.0, 142.0) * sett : rgb(200.0, 178.0, 146.0) * grain;
+  court *= mix(0.94, 1.04, smoothstep(0.44, 0.56, n1.b));
+  cobble = mix(cobble, court, cover(lots.x, aa));
+  cobble = mix(cobble, rgb(172.0, 164.0, 154.0) * sett, cover(abs(lots.x) - 0.11, aa) * near); // Steinreihe an der Grundstücksgrenze
   col = mix(col, cobble, cover(yard, aa));
   col = mix(col, rgb(158.0, 138.0, 118.0) * (0.55 + 0.6 * stone.b), cover(b.z + wobble * 0.5, aa));
 
@@ -94,7 +107,7 @@ export function readChannels(image, channels) {
 export function addGround(scene, culling, { meta, heights, textures, walks, curbs, dashes, bridges }) {
   const { columns, rows, x0, z0, extent } = meta;
   const uniforms = {
-    uBase: { value: textures.base }, uA: { value: textures.a }, uB: { value: textures.b }, uC: { value: textures.c },
+    uBase: { value: textures.base }, uA: { value: textures.a }, uB: { value: textures.b }, uC: { value: textures.c }, uD: { value: textures.d },
     uExtent: { value: new THREE.Vector4(...extent) },
   };
   const soil = painted({}, { uniforms, head: FIELD_HEAD, color: PAINT });

@@ -14,7 +14,7 @@ from scipy import ndimage
 from scipy.spatial import cKDTree
 
 from facades import DOOR, GARAGE
-from ground import center_dashes, contour_mesh, height_on, resample
+from ground import center_dashes, contour_mesh, field_from_mask, height_on, resample
 from landuse import CODE
 
 # Reihenfolge wie in web/props.js
@@ -138,25 +138,28 @@ def fences(s):
     """Zäune, Mäuerchen und Schnitthecken zwischen Straße und Garten. Vor gepflasterten Einfahrten bleibt offen."""
     f = s.fields
     edge = np.minimum(f["road"], f["walk"])
+    own, open_land = (np.isin(s.classes, [CODE[c] for c in names]) for names in (("home", "garden", "farmyard", "industry", "public"), ("street", "lane", "square")))
+    front = np.maximum(field_from_mask(own, 0.7), 0.3 - edge)  # Grundstücke ohne das, was die Straße einnimmt
     houses = [h for h in s.w["town"]["houses"] if h["address"]] or s.w["town"]["houses"]
     if not houses:
         return
     near = cKDTree(np.array([h["ground"][:, :2].mean(axis=0) for h in houses]))
-    shift = 0.45
-    _, rims = contour_mesh(edge - shift, s.grid)
-    slope = np.gradient(ndimage.gaussian_filter(edge, 1.0))
+    _, rims = contour_mesh(front + 0.15, s.grid)
+    slope = np.gradient(ndimage.gaussian_filter(front, 1.0))
     for line in polylines(rims):
         if len(line) < 8:
             continue
         line, way = resample(line, 0.25)
         cell = s.grid.cell(line[:, 0], line[:, 1])
-        out = np.column_stack([slope[1][cell], -slope[0][cell]])  # weg von der Straße
+        out = np.column_stack([-slope[1][cell], slope[0][cell]])  # ins Grundstück hinein
         out /= np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-6)
         e, n = (line + out * 0.8).T
         garden = s.is_class(e, n, "home", "garden", "farmyard", "public") & (s.at("paved", e, n) > 0.15) & (s.at("house", e, n) > 0.5)
+        ahead = s.grid.cell(*np.clip(line - out * 1.1, [s.bbox[0], s.bbox[1]], [s.bbox[2], s.bbox[3]]).T)
+        garden &= (open_land[ahead] | (edge[ahead] < 0.3)) & (edge[cell] < 9)
         clear = (s.at("house", *line.T) > 0.35) & (s.at("path", e, n) > 0.8) & (s.at("water", e, n) > 0.8) & (s.at("rail", e, n) > 1.5)
         hedge = ndimage.uniform_filter1d((s.leafy[s.grid.cell(e, n)] | s.leafy[cell]).astype(float), 9) > 0.55
-        good = ndimage.binary_opening(ndimage.binary_closing(garden, iterations=3) & clear & ~hedge & s.inside(e, n), iterations=5)
+        good = ndimage.binary_opening(ndimage.binary_closing(garden, iterations=1) & clear & ~hedge & s.inside(e, n), iterations=5)
         _, owner = near.query(np.column_stack([e, n]))
         for a, b in runs(good):
             cuts = [a, *(a + 1 + np.flatnonzero(np.diff(owner[a:b]))), b]  # je Grundstück ein Stück
@@ -506,11 +509,12 @@ def railway(s):
 
 
 def plants(s):
-    """Bewuchs je Zelle: 0 keiner, 1 Rasen, 2 Wiese, 3 wildes Grün, 4 Acker, 5 Sportrasen."""
+    """Bewuchs je Zelle: 0 keiner, 1 Rasen, 2 Wiese, 3 wildes Grün, 4 Acker, 5 Sportrasen, 6 Beet."""
     f, out = s.fields, np.zeros(s.grid.shape, np.uint8)
     for value, names in ((1, ("home", "farmyard", "industry", "public", "garden", "park", "cemetery", "playground", "street", "lane", "square")),
                          (2, ("meadow", "vineyard")), (3, ("wild", "wood", "stream", "pond", "rail")), (4, ("field",)), (5, ("sport",))):
         out[np.isin(s.classes, [CODE[n] for n in names])] = value
+    out[f["bed"] < 0] = 6
     bare = s.taken.copy()
     for name, edge in (("paved", 0.2), ("road", 0.15), ("walk", 0.15), ("path", 0.2), ("water", 0.2), ("rail", 0.2), ("house", 0.35)):
         bare |= f[name] < edge

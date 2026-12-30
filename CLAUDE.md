@@ -26,10 +26,16 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Kein Spielinhalt au�
   Umgebung wird gezeichnet), Culling. Schatten werden nur beim Laufen neu gerechnet. scene.matrixWorldAutoUpdate ist aus:
   Was sich bewegt, muss updateMatrixWorld() selbst aufrufen.
 - Boden: tools/ground.py schreibt Grundfarbe (ground.jpg) und Abstandsfelder (layers_a: Fahrbahn, Gehsteig, Pflaster;
-  layers_b: Wasser, Weg, Bahn; layers_c: Hauswand, Baumschatten, Solar). Der Shader in web/ground.js malt daraus scharfe Kanten.
-  Gehsteige sind ein eigenes Netz, 11 cm über dem Gelände.
-- tools/landuse.py liest Nutzung (TN-Zip) und Achsen (WFS). Straßen liegen auf der amtlichen Achse, in der Straßenfläche
-  zentriert, Breite echt oder geschätzt. Gehsteige gibt es, wo die Straßenfläche breiter ist als die Fahrbahn.
+  layers_b: Wasser, Weg, Bahn; layers_c: Hauswand, Baumschatten, Solar; layers_d in halber Auflösung: privates Grundstück, Beet,
+  Belagnummer). Der Shader in web/ground.js malt daraus scharfe Kanten. Gehsteige sind ein eigenes Netz, 11 cm über dem Gelände.
+- Beläge: tools/surface.py trennt Bewuchs und Belag am Grünanteil des Luftbilds. Was über 2 m hoch und nicht grün ist (Dachränder
+  ragen im Luftbild über den Grundriss hinaus), gilt als unbekannt, dort entscheidet die Umgebung. Jeder Hof bekommt genau einen Belag.
+  Höfe sehen absichtlich anders aus als Gehsteig und Straße, an der Grundstücksgrenze liegt eine Steinreihe.
+  Zum Prüfen Zufallspunkte am Luftbild beurteilen, ausgesuchte Problemstellen allein täuschen.
+- tools/landuse.py liest Nutzung (TN-Zip) und Achsen (WFS). Die Achsen liegen bis zu 30 m daneben, align() in ground.py zieht sie
+  in die amtliche Straßenfläche. Stücke, die auf privaten Grundstücken bleiben, fallen weg: Das sind Hofzufahrten.
+  Breite echt oder geschätzt. Gehsteige gibt es, wo die Straßenfläche breiter ist als die Fahrbahn und kein Grünstreifen liegt.
+- Zäune stehen an der Grundstücksgrenze, nicht am Gehsteig (fences in props.py).
 - Dächer: tools/roofs.py ergänzt Überstand, Traufbrett und Kamin, Ziegelfarbe nach dem Luftbild.
 - Brücken (Funktion 53001_1800) sind keine Hindernisse: build.py schreibt ihre Fahrbahnhöhe nach decks.json.
 - Gebäude, deren Boden über dem Gelände liegt, bekommen einen Sockel (skirt in build.py).

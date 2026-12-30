@@ -87,10 +87,11 @@ export function addGrass(scene, { meta, heights, plants, base }) {
   blades.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   blades.setAttribute("normal", new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
   layer(blades, 9500, 76, 17, /* glsl */ `
-    float tall = kind == 1 ? 0.13 : kind == 2 ? 0.34 : kind == 3 ? 0.44 : kind == 4 ? 0.36 : 0.07;
+    float tall = kind == 1 ? 0.13 : kind == 2 ? 0.34 : kind == 3 ? 0.44 : kind == 4 ? 0.36 : kind == 6 ? 0.24 : 0.07;
     tall *= (0.65 + 0.7 * seed.z) * show;
     float turn = seed.w * 6.28, wind = sin(uTime * 1.6 + spot.x * 0.3 + spot.y * 0.22) + 0.4 * sin(uTime * 3.7 + spot.x);
     vec3 paintIn = textureLod(uGround, uv, 1.0).rgb;
+    show *= kind == 6 ? step(seed.w, 0.45) : 1.0; // in Beeten einzelne Stauden statt Rasen
     vTint = paintIn * mix(0.82, 1.24 + seed.w * 0.14, position.y);
     transformed.xz = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * position.xz * (kind == 1 || kind == 5 ? 1.0 : 1.45) * step(0.001, show);
     transformed.xz += vec2(wind, wind * 0.6) * position.y * tall * 0.13;
@@ -105,8 +106,8 @@ export function addGrass(scene, { meta, heights, plants, base }) {
   flower.setAttribute("normal", new THREE.Float32BufferAttribute(Array.from(flower.attributes.position.array, (_, i) => (i % 3 === 1 ? 1 : 0)), 3));
   layer(flower, 3000, 64, 23, /* glsl */ `
     float patchy = textureLod(uNoise, spot / 47.0, 0.0).g;
-    float some = kind == 1 ? 0.3 : kind == 2 ? 0.75 : kind == 3 ? 0.55 : kind == 4 ? 0.06 : 0.0;
-    show *= step(seed.z, some * smoothstep(0.35, 0.7, patchy) * 1.4);
+    float some = kind == 1 ? 0.3 : kind == 2 ? 0.75 : kind == 3 ? 0.55 : kind == 4 ? 0.06 : kind == 6 ? 1.0 : 0.0;
+    show *= step(seed.z, kind == 6 ? 1.0 : some * smoothstep(0.35, 0.7, patchy) * 1.4);
     float tall = kind == 1 ? 0.13 : 0.42 + 0.2 * seed.w, wind = sin(uTime * 1.5 + spot.x * 0.3 + spot.y * 0.22);
     float pick = fract(seed.w * 7.0);
     vec3 petal = kind == 1 ? (pick < 0.6 ? vec3(1.0, 0.97, 0.9) : vec3(1.0, 0.72, 0.1))

@@ -29,9 +29,9 @@ async function main() {
     floats("walks.bin"), floats("curbs.bin"), floats("dashes.bin"), floats("trees.bin"), floats("facades.bin"),
     floats("backdrop.bin"), floats("backdrop_trees.bin"), floats("props.bin"), floats("rails.bin"),
   ]);
-  const [footprints, decks, streets, base, a, b, c, farTexture, mapImage, plants] = await Promise.all([
+  const [footprints, decks, streets, base, a, b, c, d, farTexture, mapImage, plants] = await Promise.all([
     load("footprints.json"), load("decks.json"), load("streets.json"),
-    loadImage("data/ground.jpg", true), loadImage("data/layers_a.png"), loadImage("data/layers_b.png"), loadImage("data/layers_c.png"),
+    loadImage("data/ground.jpg", true), loadImage("data/layers_a.png"), loadImage("data/layers_b.png"), loadImage("data/layers_c.png"), loadImage("data/layers_d.png"),
     loadImage("data/backdrop.jpg", true), loadImage("data/map.jpg", true), loadImage("data/plants.png"),
   ]);
   const { columns, rows, x0, z0, extent } = meta, [minX, minZ, maxX, maxZ] = extent;
@@ -42,11 +42,11 @@ async function main() {
   renderer.setPixelRatio(ratio);
   renderer.setSize(innerWidth, innerHeight);
   document.body.appendChild(renderer.domElement);
-  for (const texture of [base, a, b, c]) texture.anisotropy = 2;
+  for (const texture of [base, a, b, c, d]) texture.anisotropy = 2;
 
   const scene = new THREE.Scene(), culling = new Culling();
   const moveSky = addAtmosphere(scene, renderer);
-  addGround(scene, culling, { meta, heights, textures: { base, a, b, c }, walks, curbs, dashes, bridges });
+  addGround(scene, culling, { meta, heights, textures: { base, a, b, c, d }, walks, curbs, dashes, bridges });
   addBackdrop(scene, meta.backdrop, farHeights, farTexture, extent, farTrees);
   addBuildings(scene, { walls, wallColors, roofs, roofColors, layer: c, extent });
   addSmoke(scene, meta.smoke);

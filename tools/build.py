@@ -21,6 +21,7 @@ from landuse import read_axes, read_land_use
 from props import place_props
 from roofs import dress_roof, tile_color
 from streets import build_streets, split_address
+from surface import read_ground, read_materials
 from trees import RES, find_trees, greenness, growth, mosaic
 
 GML = "{http://www.opengis.net/gml}"
@@ -348,20 +349,22 @@ def survey(cfg):
     classes = grid.classes(areas)
     built = grid.fill([h["ground"][:, :2] for h in houses])
     near_bridge = ndimage.binary_dilation(grid.fill(town["bridges"]), iterations=3 * RES) if town["bridges"] else np.zeros(grid.shape, bool)
-    fields, roads = build_fields(grid, classes, built, near_bridge, green, axes)
+    grown, bed = read_ground(classes, built, rgb, green, height, RES)
+    fields, roads = build_fields(grid, classes, built, near_bridge, grown, bed, axes)
+    materials = read_materials((fields["paved"] < 0.3) & (fields["private"] < 0) & ~built, rgb, green, height, RES)
     base = base_color(classes, rgb, green, RES, number_fields(areas, grid))
     site = Site(bbox, terrain, town["roofs"], (green, RES))
     site.layers["road"] = (np.minimum(fields["road"], fields["walk"]) < 0, RES)
     return {"bbox": bbox, "names": names, "origin": origin, "surface": surface, "town": town, "trees": trees, "grid": grid, "areas": areas,
             "classes": classes, "built": built, "fields": fields, "roads": roads, "base": base, "solar": find_solar(rgb, built & ~grid.fill([h["ground"][:, :2] for h in houses if h["kind"] == "church"])), "site": site,
-            "height": height, "green": green, "axes": axes}
+            "height": height, "green": green, "axes": axes, "materials": materials}
 
 
 def furnish(w):
     """Schreibt Boden, Fassaden, Straßennamen und Umgebung aus dem Ergebnis von survey."""
     bbox, origin, grid, site, houses = w["bbox"], w["origin"], w["grid"], w["site"], w["town"]["houses"]
     e, n, _ = origin
-    write_ground(OUT, grid, w["fields"], w["base"], w["built"], w["solar"], w["trees"], w["surface"], origin)
+    write_ground(OUT, grid, w["fields"], w["materials"], w["base"], w["built"], w["solar"], w["trees"], w["surface"], origin)
     # facades.bin: x, y, z, Drehung, Breite, Höhe, Art, Rot, Grün, Blau
     openings = build_facades(houses, site)
     facade_count = write_points("facades.bin", openings, origin)

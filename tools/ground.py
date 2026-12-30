@@ -115,70 +115,127 @@ def field_from_mask(mask, soft=1.5):
     return ndimage.gaussian_filter((d / RES).astype(np.float32), soft)
 
 
-def lay_roads(axes, corridor, near_house, grid):
+def align(line, side, corridor, grid, reach):
+    """Seitlicher Versatz je Punkt, der die Achse in die Mitte der amtlichen Straßenfläche legt.
+
+    Die Achsen sind grob gezeichnet und liegen manchmal 20 m daneben im Garten. Gesucht ist der günstigste Weg, der
+    möglichst in der Fläche bleibt, wenig abweicht und keine Sprünge macht (dynamische Programmierung).
+    reach: größter Versatz in Metern.
+    """
+    step = 0.5
+    offsets = np.arange(-reach, reach + step, step)
+    e = line[:, 0, None] + side[:, 0, None] * offsets
+    n = line[:, 1, None] + side[:, 1, None] * offsets
+    inside = corridor[grid.cell(e, n)]
+    before, after = np.zeros(inside.shape), np.zeros(inside.shape)  # Schritte bis zum Rand der Fläche
+    for k in range(len(offsets)):
+        before[:, k] = np.where(inside[:, k], (before[:, k - 1] if k else 0) + 1, 0)
+        after[:, -1 - k] = np.where(inside[:, -1 - k], (after[:, -k] if k else 0) + 1, 0)
+    width, middle = (before + after - 1) * step, (after - before) / 2 * step
+    cost = np.where(inside, np.where(width > 16, 0.6, np.where(width < 2, 1.2, np.minimum(0.4 * middle ** 2, 1.2))), 1.8)
+    cost += 0.02 * np.abs(offsets)
+    total, back = cost[0].copy(), np.zeros(cost.shape, np.int8)
+    for i in range(1, len(cost)):
+        ways = np.stack([np.append(np.inf, total[:-1]) + 0.9, total, np.append(total[1:], np.inf) + 0.9])
+        back[i] = ways.argmin(axis=0) - 1
+        total = ways.min(axis=0) + cost[i]
+    k = int(total.argmin())
+    path = np.empty(len(cost), int)
+    for i in range(len(cost) - 1, -1, -1):
+        path[i] = k
+        k += back[i, k]
+    return ndimage.gaussian_filter1d(offsets[path], 6, mode="nearest")
+
+
+def pieces(keep, shortest):
+    """Zusammenhängende Stücke True als Ausschnitte, kurze fallen weg."""
+    edges = np.flatnonzero(np.diff(np.concatenate([[0], keep.astype(int), [0]])))
+    return [slice(a, b) for a, b in zip(edges[::2], edges[1::2]) if b - a >= shortest or b - a == len(keep)]
+
+
+def lay_roads(axes, corridor, yards, grown, near_house, grid):
     """Richtet Achsen in der Straßenfläche aus und legt Fahrbahnbreite und Gehsteige fest.
 
-    corridor: Straßen, Wege und Plätze ohne Gebäude. Liefert dicts mit points, way, half (Fahrbahn),
-    walks (Punkte und halbe Breite je Seite), kind, paved, main.
+    corridor: Straßen, Wege und Plätze ohne Gebäude. yards: private Grundstücke, dort gibt es keine Straßen.
+    grown: bewachsene Flächen, dort gibt es keine Gehsteige. Liefert dicts mit points, way, half (Fahrbahn),
+    halves (halbe Breite je Punkt), walks (Punkte und halbe Breite je Seite), kind, paved, main.
     """
     steps = np.arange(0, 11, 0.25)
     result = []
+    left_of = lambda way: np.column_stack([-way[:, 1], way[:, 0]])
     for axis in axes:
         if axis["kind"] not in ("road", "track", "path"):
             continue
         line, way = resample(axis["points"])
-        side = np.column_stack([-way[:, 1], way[:, 0]])  # nach links
-
-        def room(sign):
-            e = line[:, 0, None] + sign * side[:, 0, None] * steps
-            n = line[:, 1, None] + sign * side[:, 1, None] * steps
-            inside = np.logical_and.accumulate(corridor[grid.cell(e, n)], axis=1)
-            return inside.sum(axis=1) * 0.25
-
-        left, right = room(1), room(-1)
-        total = left + right
-        known = (total > 2.5) & (total < 14) & (left > 0.3) & (right > 0.3)
-        shift = np.clip(smooth_known((left - right) / 2, known, 12), -2.5, 2.5)
-        space = float(np.median(total[known])) if known.any() else 0.0
-        kind, width = axis["kind"], axis["width"]
-        if kind == "road":
-            if not width:
-                width = min(space - 3, 6.0) if space >= 7.6 else space - 1.6 if space >= 5.6 else max(3.0, min(space - 0.3, 5.0))
-        else:
-            width = 3.0 if kind == "track" else 1.9
-        spare = space - width
-        single = kind == "road" and 1.2 <= spare < 2.6  # Platz für nur einen Gehsteig, immer auf derselben Himmelsseite
-        if single:
-            shift = shift - np.sign(side @ np.array([0.6, 0.8])) * spare / 2
-        line = line + side * shift[:, None]
-        walks = []
-        if kind == "road":
-            for sign, free in ((1, left - shift), (-1, right + shift)):
-                gap = np.clip(ndimage.median_filter(free, 31, mode="nearest") - width / 2, 0, 2.0)
-                here = (gap >= 0.9) & near_house[grid.cell(line[:, 0], line[:, 1])]
-                here = ndimage.binary_opening(ndimage.binary_closing(np.pad(here, 12, mode="edge"), iterations=10), iterations=10)[12:-12]
-                if here.any():
-                    breadth = np.clip(smooth_known(gap, gap >= 0.9, 10), 1.2, 2.0)
-                    walks.append((line[here] + sign * side[here] * (width / 2 + breadth[here] / 2)[:, None], breadth[here] / 2))
-        result.append({"points": line, "way": way, "half": width / 2, "walks": walks, "kind": kind,
-                       "paved": axis["paved"], "main": axis["main"]})
-    return result
+        side = left_of(way)
+        reach = 12 if axis["kind"] == "path" else 32  # Fußwege haben oft keine eigene Fläche und bleiben, wo sie sind
+        line, way = resample(line + side * align(line, side, corridor, grid, reach)[:, None])
+        cell = grid.cell(line[:, 0], line[:, 1])
+        for part in pieces(~ndimage.binary_opening(yards[cell], iterations=8), 24):
+            piece = lay_road(axis, line[part], way[part], left_of(way[part]), corridor, grown, near_house, grid, steps)
+            result.append(piece)
+    # Kurze Stücke ohne Anschluss sind Reste auf Parkplätzen und in Höfen
+    trees = [cKDTree(r["points"]) for r in result]
+    joined = lambda i: any(j != i and trees[j].count_neighbors(trees[i], 1.0 + r["half"] + result[i]["half"]) for j, r in enumerate(result))
+    return [r for i, r in enumerate(result) if len(r["points"]) >= 80 or joined(i)]
 
 
-def build_fields(grid, classes, built, bridges, green, axes):
-    """Abstandsfelder road, walk, paved, water, path, rail (Meter, innen negativ) und die ausgerichteten Straßen.
+def lay_road(axis, line, way, side, corridor, grown, near_house, grid, steps):
+    """Breite und Gehsteige für ein Straßenstück."""
+    def room(sign):
+        e = line[:, 0, None] + sign * side[:, 0, None] * steps
+        n = line[:, 1, None] + sign * side[:, 1, None] * steps
+        inside = np.logical_and.accumulate(corridor[grid.cell(e, n)], axis=1)
+        return inside.sum(axis=1) * 0.25
 
-    built, bridges: Raster der Gebäude und der Brücken samt Umgebung.
+    left, right = room(1), room(-1)
+    total = left + right
+    known = (total > 2.5) & (total < 14) & (left > 0.3) & (right > 0.3)
+    space = float(np.median(total[known])) if known.any() else 0.0
+    kind, width = axis["kind"], axis["width"]
+    if kind == "road":
+        if not width:
+            width = min(space - 3, 6.0) if space >= 7.6 else space - 1.6 if space >= 5.6 else max(3.0, min(space - 0.3, 5.0))
+    else:
+        width = 3.0 if kind == "track" else 1.9
+    spare = space - width
+    shift = np.zeros(len(line))
+    if kind == "road" and 1.2 <= spare < 2.6:  # Platz für nur einen Gehsteig, immer auf derselben Himmelsseite
+        shift = shift - np.sign(side @ np.array([0.6, 0.8])) * spare / 2
+        shift = ndimage.gaussian_filter1d(shift, 12, mode="nearest")
+    line = line + side * shift[:, None]
+    walks = []
+    if kind == "road":
+        for sign, free in ((1, left - shift), (-1, right + shift)):
+            gap = np.clip(ndimage.median_filter(free, 31, mode="nearest") - width / 2, 0, 2.0)
+            lane = [grown[grid.cell(*(line + sign * side * (width / 2 + d)).T)] for d in (0.6, 1.0, 1.4)]
+            verge = ndimage.uniform_filter1d(np.mean(lane, axis=0), 25, mode="nearest") > 0.5  # Grünstreifen statt Gehsteig
+            here = (gap >= 0.9) & near_house[grid.cell(line[:, 0], line[:, 1])] & ~verge
+            here = ndimage.binary_opening(ndimage.binary_closing(np.pad(here, 12, mode="edge"), iterations=10), iterations=10)[12:-12]
+            if here.any():
+                breadth = np.clip(smooth_known(gap, gap >= 0.9, 10), 1.2, 2.0)
+                walks.append((line[here] + sign * side[here] * (width / 2 + breadth[here] / 2)[:, None], breadth[here] / 2))
+    halves = np.full(len(line), width / 2)
+    if kind != "road" and axis["paved"]:  # Gassen, die amtlich als Weg geführt werden, sind so breit wie ihre Fläche
+        halves = np.maximum(halves, np.clip(smooth_known(total, (total > 2.5) & (total < 6.5), 8) / 2 - 0.2, 0, 2.2))
+    return {"points": line, "way": way, "half": width / 2, "halves": halves, "walks": walks, "kind": kind, "paved": axis["paved"], "main": axis["main"]}
+
+
+def build_fields(grid, classes, built, bridges, grown, bed, axes):
+    """Abstandsfelder road, walk, paved, private, bed, water, path, rail (Meter, innen negativ) und die ausgerichteten Straßen.
+
+    built, bridges: Raster der Gebäude und der Brücken samt Umgebung. grown, bed: bewachsene Flächen und Beete aus surface.py.
     """
     is_class = lambda *names: np.isin(classes, [CODE[n] for n in names])
     corridor = is_class("street", "lane", "square") & ~built
     near_house = ndimage.distance_transform_edt(~built) < 16 * grid.res
     near_house &= ndimage.distance_transform_edt(~np.isin(classes, BUILT)) < 6 * grid.res
-    roads = lay_roads(axes, corridor, near_house, grid)
+    yards = is_class("home", "farmyard", "industry", "public") & (ndimage.distance_transform_edt(~corridor) > 1.5 * grid.res)
+    roads = lay_roads(axes, corridor, yards, grown, near_house, grid)
 
     def band(chosen):
         points = [r["points"] for r in chosen]
-        half = [np.full(len(r["points"]), r["half"]) for r in chosen]
+        half = [r["halves"] for r in chosen]
         return field_of(np.concatenate(points), np.concatenate(half), grid) if points else field_of(np.zeros((0, 2)), np.zeros(0), grid)
 
     fields = {}
@@ -197,18 +254,15 @@ def build_fields(grid, classes, built, bridges, green, axes):
 
     unpaved = band([r for r in roads if not r["paved"]])
     done = np.minimum(unpaved, fields["road"]) < 2.5
-    rest = ndimage.binary_opening(is_class("lane") & ~built & ~done, iterations=2)
+    rest = ndimage.binary_opening(is_class("lane") & ~built & ~done & ~near_house, iterations=2)  # im Ort zählt der Belag
     fields["path"] = np.minimum(ndimage.gaussian_filter(unpaved, 1.0), field_from_mask(rest) + 0.3)
 
-    # In Wohngebieten ist das Grau neben den Häusern oft nur Schatten, dort zählt es strenger
-    limit = np.where(is_class("home"), 0.018, 0.045)
-    hard = np.isin(classes, BUILT) & ~is_class("garden", "park", "cemetery", "playground") & (green < limit)
-    hard |= is_class("square", "street") & (green < 0.06)
-    hard = ndimage.gaussian_filter(np.where(built, 0.5, hard).astype(np.float32), 2.0) > 0.5
-    hard = ndimage.binary_opening(hard & ~water, iterations=3)
-    spots, _ = ndimage.label(~hard)  # Grünflecken unter 16 m² mitten im Pflaster schließen
-    hard |= (np.bincount(spots.ravel())[spots] < 16 * RES ** 2) & ~water & ~built
-    fields["paved"] = field_from_mask(hard)
+    # Belag überall, wo im Ort nichts wächst. Unter Häusern gilt er als fortgesetzt, damit an der Wand keine Lücke bleibt
+    hard = np.isin(classes, BUILT) & ~is_class("garden", "park", "cemetery", "playground") & ~water & ~grown
+    fields["paved"] = field_from_mask(hard, 1.0)
+    private = is_class("home", "farmyard", "industry")
+    fields["private"] = field_from_mask(private, 0.7)
+    fields["bed"] = field_from_mask(bed & (np.minimum(fields["road"], fields["walk"]) > 0.2), 1.0)
     return fields, roads
 
 
@@ -370,9 +424,11 @@ def find_solar(rgb, built):
 
 
 def map_image(base, fields, built):
-    """Karte im selben Stil wie der Boden."""
+    """Karte im selben Stil wie der Boden. Höfe sind dunkler als Straßen und Plätze."""
     out = base.copy()
-    for name, color in (("paved", (226, 214, 190)), ("path", (214, 192, 150)), ("water", (104, 176, 194)), ("rail", (150, 134, 120)),
+    out[fields["paved"] < 0] = (236, 228, 212)
+    out[(fields["paved"] < 0) & (fields["private"] < 0)] = (212, 196, 170)
+    for name, color in (("bed", (168, 132, 98)), ("path", (214, 192, 150)), ("water", (104, 176, 194)), ("rail", (150, 134, 120)),
                         ("walk", (240, 232, 216)), ("road", (255, 252, 244))):
         out[fields[name] < 0] = color
     edge = (np.minimum(fields["road"], fields["walk"]) < 0.4) & (np.minimum(fields["road"], fields["walk"]) >= 0)
@@ -382,7 +438,7 @@ def map_image(base, fields, built):
     return Image.fromarray(out.astype(np.uint8))
 
 
-def write_ground(out, grid, fields, base, built, solar, trees, surface, origin):
+def write_ground(out, grid, fields, materials, base, built, solar, trees, surface, origin):
     """Schreibt Farb- und Abstandsbilder, Gehsteige und Bordsteine."""
     bbox = grid.bbox
     Image.fromarray(np.clip(base, 0, 255).astype(np.uint8)).save(out / "ground.jpg", quality=92)
@@ -398,6 +454,10 @@ def write_ground(out, grid, fields, base, built, solar, trees, surface, origin):
     for name, parts in layers.items():
         Image.fromarray(np.stack([encode(fields[p]) for p in parts], axis=-1)).save(out / name)
     Image.fromarray(np.stack([encode(house), shade.astype(np.uint8), encode(field_from_mask(solar, 0.35))], axis=-1)).save(out / "layers_c.png")
+
+    # Grundstücke, Beete und Belag der Höfe in halber Auflösung, das reicht für diese ruhigen Flächen
+    coarse = [encode(sum(fields[p][r::2, c::2] for r in (0, 1) for c in (0, 1)) / 4) for p in ("private", "bed")]
+    Image.fromarray(np.stack([*coarse, materials[::2, ::2] * 50], axis=-1)).save(out / "layers_d.png")
 
     def lift(points, by):
         h = height_on(surface, bbox, points[..., 0], points[..., 1]) + by
