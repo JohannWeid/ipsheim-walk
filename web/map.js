@@ -3,8 +3,38 @@ import { streetFinder } from "./streets.js";
 const BASE = 1.5; // Pixel pro Meter im vorbereiteten Kartenbild
 const MINI = 0.9; // Bildschirmpixel pro Meter in der Minikarte
 
-/** Minikarte oben rechts (Norden oben) mit Straßenname, Taste M oder Antippen öffnet die ganze Karte. */
-export function createMap({ image, extent: [minX, minZ, maxX, maxZ], streets }) {
+/** Zeichen der besonderen Orte, gezeichnet in einen Kreis mit Radius 1. */
+const ICONS = {
+  cup: { ground: "#3f8f86", draw(c) {
+    c.fillStyle = "#db4438";
+    c.beginPath();
+    for (const [x, y] of [[-0.46, -0.4], [0.46, -0.4], [0.3, 0.58], [-0.3, 0.58]]) c.lineTo(x, y);
+    c.fill();
+    c.fillStyle = "#fffaf0";
+    c.fillRect(-0.54, -0.56, 1.08, 0.24);
+  } },
+  ball: { ground: "#4f9a48", draw(c) {
+    const pentagon = (x, y, r, turn) => {
+      c.beginPath();
+      for (let i = 0; i < 5; i++) c.lineTo(x + Math.sin(turn + i * 1.2566) * r, y - Math.cos(turn + i * 1.2566) * r);
+      c.fill();
+    };
+    c.fillStyle = "#fffaf0";
+    c.beginPath();
+    c.arc(0, 0, 0.66, 0, 6.3);
+    c.fill();
+    c.clip();
+    c.fillStyle = "#35303c";
+    pentagon(0, 0, 0.27, 0);
+    for (let i = 0; i < 5; i++) pentagon(Math.sin(i * 1.2566) * 0.68, -Math.cos(i * 1.2566) * 0.68, 0.24, i * 1.2566 + Math.PI);
+  } },
+};
+
+/**
+ * Minikarte oben rechts (Norden oben) mit Straßenname, Taste M oder Antippen öffnet die ganze Karte.
+ * places sind besondere Orte {name, icon, x, z}. Liegen sie außerhalb der Minikarte, zeigt ihr Zeichen am Rand die Richtung.
+ */
+export function createMap({ image, extent: [minX, minZ, maxX, maxZ], streets, places }) {
   const panel = document.getElementById("map"), caption = document.getElementById("street");
   const mini = panel.querySelector("canvas"), big = document.getElementById("bigmap");
   const width = maxX - minX, height = maxZ - minZ;
@@ -20,13 +50,15 @@ export function createMap({ image, extent: [minX, minZ, maxX, maxZ], streets }) 
   const labels = streets.flatMap(({ name, houses, labels }) => labels.map(([x, z, angle], n) => ({ name, x, z, angle, n, size: houses.length })))
     .sort((a, b) => a.n - b.n || b.size - a.size);
 
-  /** Schreibt die Namen; place liefert den Bildpunkt. Am Rand rücken sie ins Bild, was andere verdecken würde, entfällt. */
-  function drawLabels(c, font, place) {
+  /**
+   * Schreibt die Namen; place liefert den Bildpunkt. Am Rand rücken sie ins Bild, was andere verdecken würde, entfällt.
+   * taken sind Punkte, die frei bleiben sollen.
+   */
+  function drawLabels(c, font, place, taken) {
     c.font = `600 ${font}px 'Trebuchet MS', system-ui, sans-serif`;
     c.textAlign = "center";
     c.textBaseline = "middle";
     c.lineJoin = "round";
-    const taken = [];
     for (const { name, x, z, angle } of labels) {
       let [px, py] = place(x, z);
       if (px < 0 || py < 0 || px > c.canvas.width || py > c.canvas.height) continue;
@@ -48,6 +80,22 @@ export function createMap({ image, extent: [minX, minZ, maxX, maxZ], streets }) 
       c.fillText(name, 0, 0);
       c.restore();
     }
+  }
+
+  function drawPlace(c, { icon }, px, py, radius) {
+    const { ground, draw } = ICONS[icon];
+    c.save();
+    c.translate(px, py);
+    c.scale(radius, radius);
+    c.beginPath();
+    c.arc(0, 0, 1, 0, 6.3);
+    c.fillStyle = ground;
+    c.fill();
+    c.lineWidth = 0.24;
+    c.strokeStyle = "#fff6e4";
+    c.stroke();
+    draw(c);
+    c.restore();
   }
 
   function drawPlayer(c, px, py, yaw, size) {
@@ -88,7 +136,20 @@ export function createMap({ image, extent: [minX, minZ, maxX, maxZ], streets }) 
       const c = still.getContext("2d");
       c.imageSmoothingQuality = "high";
       c.drawImage(base, 0, 0, still.width, still.height);
-      drawLabels(c, Math.max(11, Math.min(15, 22 * fit)) * ratio, (x, z) => [(x - minX) * scale, (z - minZ) * scale]);
+      const font = Math.max(11, Math.min(15, 22 * fit)) * ratio, at = (x, z) => [(x - minX) * scale, (z - minZ) * scale], radius = font * 0.95;
+      const marks = places.map((p) => [p, ...at(p.x, p.z)]), taken = [];
+      c.font = `700 ${font}px 'Trebuchet MS', system-ui, sans-serif`;
+      for (const [p, px, py] of marks) for (let t = -1; t <= 1; t += 0.25) taken.push([px + (t * c.measureText(p.name).width) / 2, py + radius + font * 0.75], [px, py + t * radius]);
+      drawLabels(c, font, at, taken);
+      for (const [p, px, py] of marks) {
+        drawPlace(c, p, px, py, radius);
+        c.font = `700 ${font}px 'Trebuchet MS', system-ui, sans-serif`;
+        c.lineWidth = font / 3;
+        c.strokeStyle = "#fff6e4";
+        c.strokeText(p.name, px, py + radius + font * 0.75);
+        c.fillStyle = "#b03a2c";
+        c.fillText(p.name, px, py + radius + font * 0.75);
+      }
     }
     last = [];
   }
@@ -122,7 +183,13 @@ export function createMap({ image, extent: [minX, minZ, maxX, maxZ], streets }) 
     c.fillStyle = "#b9cc92";
     c.fillRect(0, 0, size, size);
     c.drawImage(base, size / 2 + (minX - x) * s, size / 2 + (minZ - z) * s, width * s, height * s);
-    drawLabels(c, 11 * ratio, (lx, lz) => [size / 2 + (lx - x) * s, size / 2 + (lz - z) * s]);
+    const radius = 9 * ratio, room = size / 2 - radius * 1.4;
+    const marks = places.map((p) => {
+      const dx = (p.x - x) * s, dz = (p.z - z) * s, k = Math.min(1, room / Math.max(Math.abs(dx), Math.abs(dz), 1));
+      return [p, size / 2 + dx * k, size / 2 + dz * k];
+    });
+    drawLabels(c, 11 * ratio, (lx, lz) => [size / 2 + (lx - x) * s, size / 2 + (lz - z) * s], marks.map(([, px, py]) => [px, py]));
+    for (const [p, px, py] of marks) drawPlace(c, p, px, py, radius);
     drawPlayer(c, size / 2, size / 2, yaw, 9 * ratio);
     caption.textContent = streetAt(x, z) || "außerhalb der Straßen";
   };

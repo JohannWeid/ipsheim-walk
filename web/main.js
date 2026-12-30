@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { addBolzen, bolzenSolids } from "./bolzen.js";
 import { addBuildings, addSmoke } from "./buildings.js";
 import { addCars } from "./cars.js";
 import { createControls } from "./controls.js";
@@ -8,6 +9,7 @@ import { addBackdrop, addGround, loadImage, readChannels } from "./ground.js";
 import { createMap } from "./map.js";
 import { addPong, pongSolids } from "./pong.js";
 import { addProps, addRails } from "./props.js";
+import { createStage } from "./stage.js";
 import { addSigns } from "./streets.js";
 import { Culling, addAtmosphere, time } from "./style.js";
 import { addTrees } from "./trees.js";
@@ -56,7 +58,7 @@ async function main() {
   const { trunks: posts, swarms } = addTrees(scene, trees);
   const things = addProps(scene, props);
   swarms.push(...flowers, ...things.swarms);
-  posts.push(...things.solids, ...pongSolids());
+  posts.push(...things.solids, ...pongSolids(), ...bolzenSolids());
   addRails(scene, rails);
   addGrass(scene, { meta, heights, plants, base });
 
@@ -132,10 +134,10 @@ async function main() {
   camera.position.set(start[0], heightAt(...start) + EYE, start[1]);
   camera.rotation.set(0, Math.PI / 2, 0, "YXZ");
 
-  const updateMap = createMap({ image: mapImage.image, extent, streets });
-
   const controls = createControls(camera, renderer.domElement, overlay);
-  const pong = addPong(scene, { camera, controls, heightAt, eye: EYE, lens });
+  const stage = createStage({ camera, controls, heightAt, eye: EYE, lens });
+  const games = [addPong(scene, { stage, camera, controls, heightAt, eye: EYE }), addBolzen(scene, { stage, camera, controls, heightAt })];
+  const updateMap = createMap({ image: mapImage.image, extent, streets, places: games.map((g) => g.place) });
 
   // Auf langsamen Grafikkarten die Auflösung schrittweise senken
   let slow = 0, frames = -180; // das Ruckeln nach dem Laden zählt nicht
@@ -163,9 +165,10 @@ async function main() {
     const raw = clock.getDelta(), dt = Math.min(raw, 0.05), p = camera.position;
     time.value += dt;
     if (raw < 0.25) adapt(raw);
-    const action = controls.pressed(), chat = !cars.driving && !pong.playing && pong.near(p.x, p.z), near = !cars.driving && !pong.playing && !chat && cars.near(p.x, p.z);
-    if (pong.playing) {
-      if (controls.active()) pong.play(dt, controls.held(), action);
+    const action = controls.pressed(), game = games.find((g) => g.playing), walking = !cars.driving && !game;
+    const chat = walking && games.find((g) => g.near(p.x, p.z)), near = walking && !chat && cars.near(p.x, p.z);
+    if (game) {
+      if (controls.active()) game.play(dt, controls.held(), action);
     } else if (cars.driving && controls.active()) {
       cars.drive(dt, controls.drive());
       const spot = action && cars.slow && cars.leave();
@@ -173,11 +176,11 @@ async function main() {
         p.set(spot.x, heightAt(spot.x, spot.z) + EYE, spot.z);
         camera.rotation.set(0, spot.yaw, 0);
       }
-    } else if (action && chat) pong.start();
+    } else if (action && chat) chat.start();
     else if (action && near) cars.enter(near);
     else if (!cars.driving) walk(dt);
-    controls.offer(pong.playing ? pong.prompt : cars.driving ? cars.slow && "Aussteigen" : chat ? "Ansprechen" : near && "Einsteigen");
-    pong.update(dt);
+    controls.offer(game ? game.prompt : cars.driving ? cars.slow && "Aussteigen" : chat ? "Ansprechen" : near && "Einsteigen");
+    for (const g of games) g.update(dt);
 
     culling.update(p.x, p.z);
     for (const swarm of swarms) swarm.update(p.x, p.z);

@@ -10,7 +10,7 @@ sowie Lage und Höhe von Bäumen, Büschen und Hecken. Höfe, Einfahrten und Vor
 erkannt wird das automatisch und deshalb nicht überall richtig. Auch das Gelände gleich außerhalb des begehbaren Gebiets ist echt,
 aber ohne Gebäude. Die Hügelketten am Horizont dahinter sind erfunden, die Burg Hoheneck ist nicht zu sehen.
 
-Erfunden sind Fenster, Türen, Wandfarben, Kamine, Zäune, Laternen, Bänke, Autos, der Mitspieler am Tisch, der Brunnen am Marktplatz,
+Erfunden sind Fenster, Türen, Wandfarben, Kamine, Zäune, Laternen, Bänke, Autos, alle Figuren, der Brunnen am Marktplatz,
 Bushäuschen, Grabsteine und alle übrigen Kleinteile. Sie stehen nach Regeln dort, wo sie hinpassen, und zeigen
 nicht das wirkliche Aussehen der Grundstücke. Die Straßennamen kommen aus den amtlichen Adressen, die Schilder
 an den Häusern sind frei platziert.
@@ -42,6 +42,11 @@ oder dem linken Daumen (vor = Gas, zurück = bremsen und rückwärts). Aussteige
 
 Bierpong: In der Kaubenheimer Straße steht ein Mitspieler am Tisch. Mit E ansprechen, dann mit der Maus zielen, linke Taste halten
 für die Kraft und loslassen. Am Handy wischen und den Knopf halten. Wer zuerst alle sechs Becher trifft, gewinnt. Q = aufhören.
+
+Arschbolzen: Auf dem Bolzplatz im Osten stehen drei Jungs am Tor. Gleiche Steuerung, fünf Schüsse auf den Hintern des Jungen im Tor.
+Volltreffer = 3 Punkte, Rücken und Beine = 1, Kopf gilt nicht.
+
+Beide Minispiele sind auf der Karte markiert. Auf der Minikarte zeigt das Zeichen am Rand die Richtung.
 
 ## Varianten
 

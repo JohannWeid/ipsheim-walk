@@ -1,7 +1,7 @@
 # Ipsheim zu Fuß
 
 Browserspiel: durch den Markt Ipsheim (Mittelfranken) laufen. Sprache mit dem Nutzer: Deutsch.
-Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumlaufen, Autofahren und ein Minispiel (Bierpong), mehr nur nach Absprache.
+Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumlaufen, Autofahren und zwei Minispiele (Bierpong, Arschbolzen), mehr nur nach Absprache.
 
 ## Befehle
     python -m venv .venv && .venv/bin/pip install -r requirements.txt   # Windows: .venv\Scripts\pip
@@ -54,14 +54,21 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumla
 - Straßennamen: tools/streets.py nimmt sie aus den Gebäudeadressen (streets.json).
   Schilder hängen nur an Wänden mit Blick auf die eigene Straße, ihre Standorte sind erfunden.
 - web/map.js: Minikarte (Norden oben, Bild aus map.jpg) mit aktueller Straße, Taste M oder Antippen öffnet die ganze Karte.
+  Minispiele sind markiert (place am Spiel, Zeichen in ICONS), außerhalb der Minikarte zeigt das Zeichen am Rand die Richtung.
 - Autos: web/cars.js. Alle geparkten sind fahrbar, first_car in props.py stellt eins neben den Startpunkt. Beim Einsteigen
   wird die Instanz aus dem Swarm genommen und ein eigenes Netz gezeichnet, beim Aussteigen steht sie am neuen Platz.
   Geparkte Autos sind Hindernisse über cars.gap, nicht über solids. Der fahrende Wagen hat statt Schattenkarte einen Fleck.
   Kein Verkehr, keine Schäden, nach dem Neuladen steht alles wieder am alten Platz.
-- Bierpong: web/pong.js (Tisch, Regeln, Wurf) und web/buddy.js (Figur aus Model-Teilen, Posen in update). Beides steht fest vor der
-  Kaubenheimer Straße 11 (SPOT in Spielkoordinaten, also vom Startpunkt in config.json abhängig). Kein eigener Raum: Die Kamera fährt
-  ans Tischende. Gerechnet wird in Tischkoordinaten, launch() liefert den Wurf, der genau am Ziel landet. Schwierigkeit: SKILL, CHARGE, REACH.
-  Die Figur ist frei gestaltet: keine Fotos und keine Namen ins Repo.
+- Minispiele: Kein eigener Raum, die Kamera fährt an einen festen Platz (SPOT in Spielkoordinaten, also vom Startpunkt in config.json
+  abhängig). web/stage.js ist das gemeinsame Gerüst (Kamerafahrt, Kraftbalken, Sprechblase, Aufhören). Ein Spiel liefert place, playing,
+  near, start, prompt, play und update und steht in games in main.js.
+- Figuren: web/people.js, Aussehen in LOOKS, Haltung über person.pose (Winkel wie in REST). lively = Silhouette am Boden statt
+  Schattenkarte, denn die in jedem Bild neu zu rechnen kostet 8 ms. Frei gestaltet: keine Fotos und keine Namen ins Repo.
+- Bierpong: web/pong.js, vor der Kaubenheimer Straße 11. Gerechnet wird in Tischkoordinaten, launch() liefert den Wurf, der genau am
+  Ziel landet. Schwierigkeit: SKILL, CHARGE, REACH.
+- Arschbolzen: web/bolzen.js, am südlichen Tor des kleinen Spielfelds am Kuhwasen. SPOT muss zum Tor in props.bin passen: Ändert sich pitch()
+  in props.py, hier nachziehen. Gerechnet wird in Torkoordinaten. ZONES sind die Trefferzonen an den Gelenken, dazu POINTS, LINES
+  (Sprüche) und keeperPose (Reaktion). Schwierigkeit: SWAY, PACE, CHARGE.
 - web/controls.js: Maus und Tastatur oder Touch (linke Hälfte Daumenstick, rechte Hälfte umsehen). Es zählt, womit das
   Startbild angeklickt wird. Im Hochformat ist der Blickwinkel größer. Touch ist nur mit nachgestellten Gesten getestet,
   noch nicht auf einem echten Handy.

@@ -1,7 +1,7 @@
 // Bierpong vor der Kaubenheimer Straße 11: ansprechen, dann abwechselnd je ein Wurf. Wer zuerst alle sechs Becher trifft, gewinnt.
 // Gerechnet wird in Tischkoordinaten: Ursprung am Boden unter der Tischmitte, +z zeigt zum Spieler.
 import * as THREE from "three";
-import { addBuddy } from "./buddy.js";
+import { LOOKS, addPerson } from "./people.js";
 import { Model } from "./props.js";
 
 const SPOT = { x: -85.2, z: -362.84, yaw: 0.495 }; // Tischmitte in Spielkoordinaten
@@ -41,10 +41,10 @@ const cupModel = () => new Model()
   .add(new THREE.TorusGeometry(MOUTH, 0.005, 4, 12).rotateX(Math.PI / 2), 0xfff6ea, { at: [0, CUP, 0] })
   .add(new THREE.CircleGeometry(0.057, 12).rotateX(-Math.PI / 2), 0xf0b03a, { at: [0, CUP * 0.7, 0] }).build();
 
-/** heightAt ist die Bodenhöhe, eye die Augenhöhe des Spielers, lens() stellt den normalen Blickwinkel wieder her. */
-export function addPong(scene, { camera, controls, heightAt, eye, lens }) {
+/** heightAt ist die Bodenhöhe, eye die Augenhöhe des Spielers. */
+export function addPong(scene, { stage, camera, controls, heightAt, eye }) {
   const [hisX, hisZ] = world(BUDDY), [yourX, yourZ] = world(STAND);
-  const buddy = addBuddy(scene, { x: hisX, y: heightAt(hisX, hisZ), z: hisZ, yaw: SPOT.yaw });
+  const buddy = addPerson(scene, { x: hisX, y: heightAt(hisX, hisZ), z: hisZ, yaw: SPOT.yaw }, LOOKS.buddy);
   const table = new THREE.Group(), plain = new THREE.MeshLambertMaterial({ vertexColors: true });
   table.position.set(SPOT.x, heightAt(SPOT.x, SPOT.z), SPOT.z);
   table.rotation.y = SPOT.yaw;
@@ -70,24 +70,19 @@ export function addPong(scene, { camera, controls, heightAt, eye, lens }) {
     glasses.instanceMatrix.needsUpdate = true;
   }
 
-  const panel = document.getElementById("pong"), say = document.getElementById("pong-say"), help = document.getElementById("pong-help");
-  const power = document.getElementById("pong-power"), [fill, mark] = power.children, quit = document.getElementById("pong-leave"), score = document.getElementById("pong-score");
   function showScore() {
     const row = (side) => cups.filter((c) => c.side === side).map((c) => `<i${c.out ? ' class="gone"' : ""}></i>`).join("");
-    score.innerHTML = `<b>Du</b>${row(YOU)}<span></span>${row(HIM)}<b>Er</b>`;
+    stage.score(`<b>Du</b>${row(YOU)}<span></span>${row(HIM)}<b>Er</b>`);
   }
 
   // Ablauf: aim (Spieler zielt) -> fly -> wait -> his (Gegner holt aus) -> fly -> wait -> aim, am Ende over
-  let state = "aim", age = 0, turn = YOU, thrown = 0, playing = false, armed = false, charging = false, charge = 0, last = null;
-  let landed = null, bounced = 0, resting = 0, glide = 0;
+  let state = "aim", age = 0, turn = YOU, thrown = 0, playing = false;
+  let landed = null, bounced = 0, resting = 0, throwing = 0, cheer = false, clock = 0; // throwing: bis 1 ausgeholt, darüber geworfen
   const ball = new THREE.Vector3(), speed = new THREE.Vector3(), target = new THREE.Vector3();
-  const from = new THREE.Vector3(), stand = new THREE.Vector3(yourX, heightAt(yourX, yourZ) + eye, yourZ), fromTurn = new THREE.Quaternion(), look = new THREE.Quaternion();
   function go(next) {
     state = next;
     age = 0;
-    power.hidden = help.hidden = next !== "aim";
-    if (next === "aim" && thrown >= 2) help.hidden = true;
-    armed = charging = false;
+    stage.aiming(next === "aim", next === "aim" && thrown < 2);
     guide.visible = next === "aim";
   }
 
@@ -95,12 +90,11 @@ export function addPong(scene, { camera, controls, heightAt, eye, lens }) {
     for (const c of cups) c.out = 0;
     drawCups();
     showScore();
-    buddy.cheer = false;
-    buddy.throwing = thrown = 0;
-    last = null;
-    mark.hidden = true;
+    cheer = false;
+    throwing = thrown = 0;
+    stage.forget();
     turn = YOU;
-    say.textContent = "Servus! Runde Bierpong? Du fängst an.";
+    stage.say("Servus! Runde Bierpong? Du fängst an.");
     go("aim");
   }
 
@@ -118,11 +112,11 @@ export function addPong(scene, { camera, controls, heightAt, eye, lens }) {
     landed = "cup";
     showScore();
     if (!left(cup.side)) {
-      say.textContent = turn === YOU ? "Alle weg! Du hast gewonnen. Revanche?" : "Das war mein letzter, ich hab gewonnen! Noch eine Runde?";
-      buddy.cheer = turn === HIM;
+      stage.say(turn === YOU ? "Alle weg! Du hast gewonnen. Revanche?" : "Das war mein letzter, ich hab gewonnen! Noch eine Runde?");
+      cheer = turn === HIM;
       return go("over");
     }
-    say.textContent = turn === YOU ? pick(["Respekt, sauber!", "Drin! Nicht schlecht.", "Oha, der sitzt."]) : pick(["Drin! Dein Becher ist weg.", "Zack, getroffen!", "Läuft bei mir."]);
+    stage.say(turn === YOU ? pick(["Respekt, sauber!", "Drin! Nicht schlecht.", "Oha, der sitzt."]) : pick(["Drin! Dein Becher ist weg.", "Zack, getroffen!", "Läuft bei mir."]));
     go("wait");
   }
 
@@ -163,8 +157,8 @@ export function addPong(scene, { camera, controls, heightAt, eye, lens }) {
   }
 
   function missed() {
-    if (turn === YOU) say.textContent = { short: "Zu kurz!", long: "Zu weit!", side: "Knapp daneben!", rim: "Oh, nur der Rand!" }[landed] ?? "Daneben!";
-    else say.textContent = pick(["Mist, daneben. Du bist dran.", "Ach komm! Dein Wurf.", "Der war warm. Jetzt du."]);
+    if (turn === YOU) stage.say({ short: "Zu kurz!", long: "Zu weit!", side: "Knapp daneben!", rim: "Oh, nur der Rand!" }[landed] ?? "Daneben!");
+    else stage.say(pick(["Mist, daneben. Du bist dran.", "Ach komm! Dein Wurf.", "Der war warm. Jetzt du."]));
     go("wait");
   }
 
@@ -173,77 +167,44 @@ export function addPong(scene, { camera, controls, heightAt, eye, lens }) {
     ball.set(dx * ahead, eye - 0.46, STAND + dz * ahead);
     guide.position.set(ball.x, TOP + 0.004, ball.z);
     guide.rotation.y = turned;
-    if (glide < 1) return;
-    if (!held) armed = true; // erst loslassen, sonst wirft das E vom Ansprechen gleich mit
-    if (held && armed && !charging) [charging, charge] = [true, 0];
-    if (!charging) return (fill.style.width = "0");
-    const sweep = charge % 2, strength = sweep < 1 ? sweep : 2 - sweep; // steigt und fällt wieder
-    fill.style.width = `${strength * 100}%`;
-    if (held) return (charge += dt / CHARGE);
-    last = strength;
+    const strength = stage.charge(dt, held);
+    if (strength === null) return;
     thrown++;
-    mark.hidden = false;
-    mark.style.left = `${last * 100}%`;
     const reach = REACH[0] + (REACH[1] - REACH[0]) * strength;
     fly(YOU, target.set(ball.x + dx * reach, RIM, ball.z + dz * reach));
   }
 
   function his() {
-    buddy.throwing = Math.min(1, age / 0.4);
+    throwing = Math.min(1, age / 0.4);
     if (age < 0.9) {
-      table.worldToLocal(buddy.hand(ball));
+      table.worldToLocal(buddy.joints.right.hand.getWorldPosition(ball));
       return;
     }
     const cup = pick(cups.filter((c) => c.side === YOU && !c.out)), a = Math.random() * 6.28, off = Math.random() < SKILL ? Math.random() * 0.03 : 0.1 + Math.random() * 0.12;
-    buddy.throwing = 2;
+    throwing = 2;
     fly(HIM, target.set(cup.x + Math.cos(a) * off, RIM, cup.z + Math.sin(a) * off));
   }
 
-  /** Kamera zum Tischende führen, danach Blick in Grenzen halten. */
-  function watch(dt) {
-    const fov = camera.aspect < 1 ? 58 : 44;
-    if (glide < 1) {
-      glide = Math.min(1, glide + dt / 0.8);
-      const k = glide * glide * (3 - 2 * glide);
-      camera.position.lerpVectors(from, stand, k);
-      camera.quaternion.slerpQuaternions(fromTurn, look, k);
-      camera.fov += (fov - camera.fov) * k;
-    } else {
-      const clamp = (v, r) => Math.max(-r, Math.min(r, v));
-      camera.rotation.set(-0.2 + clamp(camera.rotation.x + 0.2, 0.12), SPOT.yaw + clamp(camera.rotation.y - SPOT.yaw, 0.3), 0);
-      camera.fov = fov;
-    }
-    camera.updateProjectionMatrix();
-  }
-
-  /** Sprechblase rechts neben seinem Kopf halten. */
-  function speak() {
-    camera.updateMatrixWorld();
-    place.set(hisX, heightAt(hisX, hisZ) + 1.8, hisZ).project(camera);
-    say.style.left = `${Math.min(innerWidth - say.offsetWidth - 12, (place.x / 2 + 0.5) * innerWidth + 24 + innerHeight * 0.05)}px`;
-    say.style.top = `${(0.5 - place.y / 2) * innerHeight}px`;
-  }
-
   function leave() {
-    if (!playing) return;
     playing = false;
-    panel.hidden = true;
-    document.body.classList.remove("pong");
-    sphere.visible = spot.visible = guide.visible = false;
-    controls.aim(false);
-    camera.position.copy(stand);
-    lens();
     reset();
-    guide.visible = false;
+    sphere.visible = spot.visible = guide.visible = false;
     table.updateMatrixWorld();
   }
-  quit.onclick = leave;
-  addEventListener("keydown", (e) => {
-    if (e.code === "KeyQ" && controls.active()) leave();
-  });
+
+  /** Wurf und Jubel als Pose. */
+  function posture() {
+    if (throwing) {
+      const up = Math.min(1, throwing), swing = Math.max(0, throwing - 1);
+      return { rx: -1.15 * up - swing * 0.35, re: -1.9 * up + swing * 1.6, rz: -0.08 };
+    }
+    const hop = Math.sin(clock * 9) * 0.16;
+    return cheer ? { rz: -2.65 + hop, lz: 2.65 - hop, re: -0.2, le: -0.2 } : null;
+  }
 
   drawCups();
   return {
+    place: { name: "Bierpong", icon: "cup", x: SPOT.x, z: SPOT.z }, // Zeichen auf der Karte
     get playing() { return playing; },
     /** Steht der Spieler nah genug, um ihn anzusprechen? Das geht überall am Tisch. */
     near(x, z) {
@@ -253,15 +214,10 @@ export function addPong(scene, { camera, controls, heightAt, eye, lens }) {
 
     start() {
       playing = true;
-      glide = 0;
-      from.copy(camera.position);
-      fromTurn.copy(camera.quaternion);
-      look.setFromEuler(new THREE.Euler(-0.2, SPOT.yaw, 0, "YXZ"));
-      controls.aim(true);
-      quit.innerHTML = controls.touching ? "Aufhören" : "<kbd>Q</kbd> Aufhören";
-      help.textContent = controls.touching ? "Wischen: zielen. Knopf halten: Kraft holen, loslassen: werfen." : "Maus bewegen: zielen. Linke Taste halten: Kraft holen, loslassen: werfen.";
-      document.body.classList.add("pong");
-      panel.hidden = false;
+      stage.open({
+        x: yourX, z: yourZ, yaw: SPOT.yaw, pitch: -0.2, room: [0.3, 0.12], fov: [44, 58], charge: CHARGE, leave,
+        help: ["Maus bewegen: zielen. Linke Taste halten: Kraft holen, loslassen: werfen.", "Wischen: zielen. Knopf halten: Kraft holen, loslassen: werfen."],
+      });
       reset();
     },
 
@@ -271,11 +227,11 @@ export function addPong(scene, { camera, controls, heightAt, eye, lens }) {
     /** Ein Bild des Minispiels. held: Wurftaste gedrückt, action: E oder Knopf angetippt. */
     play(dt, held, action) {
       age += dt;
-      watch(dt);
+      stage.watch(dt);
       if (state === "aim") aim(dt, held);
       else if (state === "his") his();
       else if (state === "fly") {
-        buddy.throwing = turn === HIM && age < 0.35 ? 2 : 0;
+        throwing = turn === HIM && age < 0.35 ? 2 : 0;
         for (let t = 0; t < dt && state === "fly"; t += STEP) step(STEP);
         if (state === "fly") {
           resting += bounced ? dt : 0;
@@ -297,11 +253,14 @@ export function addPong(scene, { camera, controls, heightAt, eye, lens }) {
       spot.visible = sphere.visible && landed !== "cup";
       spot.position.set(ball.x, (above ? TOP : 0) + 0.006, ball.z);
       table.updateMatrixWorld();
-      speak();
+      stage.speak(hisX, heightAt(hisX, hisZ) + 1.8, hisZ);
     },
 
     /** Bewegt die Figur, auch außerhalb des Minispiels. */
     update(dt) {
+      clock += dt;
+      buddy.pose = posture();
+      buddy.pace = throwing ? 22 : 9;
       buddy.update(dt, camera.position);
     },
   };
