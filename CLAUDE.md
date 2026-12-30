@@ -1,7 +1,7 @@
 # Ipsheim zu Fuß
 
 Browserspiel: durch den Markt Ipsheim (Mittelfranken) laufen. Sprache mit dem Nutzer: Deutsch.
-Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Kein Spielinhalt außer Herumlaufen und Autofahren.
+Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumlaufen, Autofahren und ein Minispiel (Bierpong), mehr nur nach Absprache.
 
 ## Befehle
     python -m venv .venv && .venv/bin/pip install -r requirements.txt   # Windows: .venv\Scripts\pip
@@ -58,6 +58,10 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Kein Spielinhalt au�
   wird die Instanz aus dem Swarm genommen und ein eigenes Netz gezeichnet, beim Aussteigen steht sie am neuen Platz.
   Geparkte Autos sind Hindernisse über cars.gap, nicht über solids. Der fahrende Wagen hat statt Schattenkarte einen Fleck.
   Kein Verkehr, keine Schäden, nach dem Neuladen steht alles wieder am alten Platz.
+- Bierpong: web/pong.js (Tisch, Regeln, Wurf) und web/buddy.js (Figur aus Model-Teilen, Posen in update). Beides steht fest vor der
+  Kaubenheimer Straße 11 (SPOT in Spielkoordinaten, also vom Startpunkt in config.json abhängig). Kein eigener Raum: Die Kamera fährt
+  ans Tischende. Gerechnet wird in Tischkoordinaten, launch() liefert den Wurf, der genau am Ziel landet. Schwierigkeit: SKILL, CHARGE, REACH.
+  Die Figur ist frei gestaltet: keine Fotos und keine Namen ins Repo.
 - web/controls.js: Maus und Tastatur oder Touch (linke Hälfte Daumenstick, rechte Hälfte umsehen). Es zählt, womit das
   Startbild angeklickt wird. Im Hochformat ist der Blickwinkel größer. Touch ist nur mit nachgestellten Gesten getestet,
   noch nicht auf einem echten Handy.

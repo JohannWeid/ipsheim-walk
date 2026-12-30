@@ -10,7 +10,7 @@ sowie Lage und Höhe von Bäumen, Büschen und Hecken. Höfe, Einfahrten und Vor
 erkannt wird das automatisch und deshalb nicht überall richtig. Auch das Gelände gleich außerhalb des begehbaren Gebiets ist echt,
 aber ohne Gebäude. Die Hügelketten am Horizont dahinter sind erfunden, die Burg Hoheneck ist nicht zu sehen.
 
-Erfunden sind Fenster, Türen, Wandfarben, Kamine, Zäune, Laternen, Bänke, Autos, der Brunnen am Marktplatz,
+Erfunden sind Fenster, Türen, Wandfarben, Kamine, Zäune, Laternen, Bänke, Autos, der Mitspieler am Tisch, der Brunnen am Marktplatz,
 Bushäuschen, Grabsteine und alle übrigen Kleinteile. Sie stehen nach Regeln dort, wo sie hinpassen, und zeigen
 nicht das wirkliche Aussehen der Grundstücke. Die Straßennamen kommen aus den amtlichen Adressen, die Schilder
 an den Häusern sind frei platziert.
@@ -39,6 +39,9 @@ Karte antippen = ganze Karte. Zum Ausprobieren im selben WLAN `http://<IP-Adress
 
 Autos: In jedes geparkte Auto kann man einsteigen, das erste steht gleich beim Startpunkt. Gefahren wird mit WASD
 oder dem linken Daumen (vor = Gas, zurück = bremsen und rückwärts). Aussteigen geht, sobald der Wagen langsam ist.
+
+Bierpong: In der Kaubenheimer Straße steht ein Mitspieler am Tisch. Mit E ansprechen, dann mit der Maus zielen, linke Taste halten
+für die Kraft und loslassen. Am Handy wischen und den Knopf halten. Wer zuerst alle sechs Becher trifft, gewinnt. Q = aufhören.
 
 ## Varianten
 

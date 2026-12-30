@@ -6,6 +6,7 @@ import { addFacades } from "./facades.js";
 import { addGrass } from "./grass.js";
 import { addBackdrop, addGround, loadImage, readChannels } from "./ground.js";
 import { createMap } from "./map.js";
+import { addPong, pongSolids } from "./pong.js";
 import { addProps, addRails } from "./props.js";
 import { addSigns } from "./streets.js";
 import { Culling, addAtmosphere, time } from "./style.js";
@@ -55,7 +56,7 @@ async function main() {
   const { trunks: posts, swarms } = addTrees(scene, trees);
   const things = addProps(scene, props);
   swarms.push(...flowers, ...things.swarms);
-  posts.push(...things.solids);
+  posts.push(...things.solids, ...pongSolids());
   addRails(scene, rails);
   addGrass(scene, { meta, heights, plants, base });
 
@@ -111,11 +112,14 @@ async function main() {
   }
 
   const camera = new THREE.PerspectiveCamera(68, 1, 0.1, 3600);
-  function fit() {
+  function lens() {
     camera.aspect = innerWidth / innerHeight;
     // im Hochformat mehr Höhe zeigen, sonst sieht man seitlich nur einen schmalen Streifen
     camera.fov = Math.max(68, Math.min(92, THREE.MathUtils.radToDeg(2 * Math.atan(0.47 / camera.aspect))));
     camera.updateProjectionMatrix();
+  }
+  function fit() {
+    lens();
     renderer.setSize(innerWidth, innerHeight);
   }
   fit();
@@ -131,6 +135,7 @@ async function main() {
   const updateMap = createMap({ image: mapImage.image, extent, streets });
 
   const controls = createControls(camera, renderer.domElement, overlay);
+  const pong = addPong(scene, { camera, controls, heightAt, eye: EYE, lens });
 
   // Auf langsamen Grafikkarten die Auflösung schrittweise senken
   let slow = 0, frames = -180; // das Ruckeln nach dem Laden zählt nicht
@@ -158,17 +163,21 @@ async function main() {
     const raw = clock.getDelta(), dt = Math.min(raw, 0.05), p = camera.position;
     time.value += dt;
     if (raw < 0.25) adapt(raw);
-    const action = controls.pressed(), near = !cars.driving && cars.near(p.x, p.z);
-    if (cars.driving && controls.active()) {
+    const action = controls.pressed(), chat = !cars.driving && !pong.playing && pong.near(p.x, p.z), near = !cars.driving && !pong.playing && !chat && cars.near(p.x, p.z);
+    if (pong.playing) {
+      if (controls.active()) pong.play(dt, controls.held(), action);
+    } else if (cars.driving && controls.active()) {
       cars.drive(dt, controls.drive());
       const spot = action && cars.slow && cars.leave();
       if (spot) {
         p.set(spot.x, heightAt(spot.x, spot.z) + EYE, spot.z);
         camera.rotation.set(0, spot.yaw, 0);
       }
-    } else if (action && near) cars.enter(near);
+    } else if (action && chat) pong.start();
+    else if (action && near) cars.enter(near);
     else if (!cars.driving) walk(dt);
-    controls.offer(cars.driving ? cars.slow && "Aussteigen" : near && "Einsteigen");
+    controls.offer(pong.playing ? pong.prompt : cars.driving ? cars.slow && "Aussteigen" : chat ? "Ansprechen" : near && "Einsteigen");
+    pong.update(dt);
 
     culling.update(p.x, p.z);
     for (const swarm of swarms) swarm.update(p.x, p.z);

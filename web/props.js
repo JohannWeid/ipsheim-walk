@@ -9,7 +9,7 @@ const FIELDS = 9; // x, y, z, Art, Drehung, Länge, Höhe, Anstieg über die Lä
 const WOOD = 0xa9774f, DARK = 0x5d4a4a, STEEL = 0x6b7078, LEAF = 0x6da24c, SOIL = 0x8a624a, CREAM = 0xf6ead2;
 
 /** Baut ein Modell aus Grundkörpern mit Eckfarben. Teile mit own übernehmen die Farbe der Instanz. */
-class Model {
+export class Model {
   constructor() { this.parts = []; }
   add(geometry, hex, { at = [0, 0, 0], turn = [0, 0, 0], own = false, shade = 0 } = {}) {
     const g = geometry.index ? geometry.toNonIndexed() : geometry, count = g.attributes.position.count;

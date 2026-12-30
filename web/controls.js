@@ -4,16 +4,18 @@ import { PointerLockControls } from "three/addons/controls/PointerLockControls.j
 const WALK = 3.2, RUN = 9; // Meter pro Sekunde
 const STICK = 56; // Radius des Daumensticks in Bildpunkten
 const TURN = 0.0048; // Drehung je Bildpunkt beim Wischen
+const CALM = 0.4; // so viel langsamer dreht sich der Blick beim Zielen
 
 const DESKTOP_HELP = `<p>Klicken zum Loslaufen</p>
-  <p class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> laufen <kbd>Shift</kbd> rennen<br><kbd>Maus</kbd> umsehen <kbd>M</kbd> Karte <kbd>E</kbd> ins Auto <kbd>Esc</kbd> Pause</p>`;
+  <p class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> laufen <kbd>Shift</kbd> rennen<br><kbd>Maus</kbd> umsehen <kbd>M</kbd> Karte <kbd>E</kbd> einsteigen, ansprechen <kbd>Esc</kbd> Pause</p>`;
 const TOUCH_HELP = `<p>Tippen zum Loslaufen</p>
-  <p class="keys"><kbd>Links ziehen</kbd> laufen, weiter: rennen<br><kbd>Rechts wischen</kbd> umsehen<br><kbd>Karte antippen</kbd> ganze Karte<br>An Autos kannst du einsteigen.</p>`;
+  <p class="keys"><kbd>Links ziehen</kbd> laufen, weiter: rennen<br><kbd>Rechts wischen</kbd> umsehen<br><kbd>Karte antippen</kbd> ganze Karte<br>An Autos kannst du einsteigen, Leute ansprechen.</p>`;
 
 /**
  * Verbindet Startbild und Eingaben mit der Kamera. Liefert active() (nicht in Pause), walk() {forward, side, speed} in
- * Metern pro Sekunde, drive() {gas, steer} von -1 bis 1, pressed() (E oder Knopf seit dem letzten Aufruf) und
- * offer(Text) für den Hinweis unten im Bild.
+ * Metern pro Sekunde, drive() {gas, steer} von -1 bis 1, pressed() (E oder Knopf seit dem letzten Aufruf),
+ * offer(Text) für den Hinweis unten im Bild, aim(an) für ruhiges Zielen ohne Laufen und held() (Maustaste, E, Leertaste
+ * oder Knopf ist gedrückt).
  */
 export function createControls(camera, canvas, overlay) {
   const layer = document.getElementById("touch"), stick = document.getElementById("stick"), knob = document.getElementById("knob");
@@ -21,7 +23,7 @@ export function createControls(camera, canvas, overlay) {
   const push = { x: 0, y: 0 }; // Auslenkung des Sticks, 1 = Rand
   let walkId = null, lookId = null, centerX = 0, centerY = 0, lastX = 0, lastY = 0;
   const button = document.getElementById("action");
-  let touching = false, pointer = "mouse", asked = false, offered = "";
+  let touching = false, pointer = "mouse", asked = false, offered = "", aiming = false, holding = false;
   const active = () => touching || mouse.isLocked;
 
   overlay.innerHTML = `<div class="card"><h1>Ipsheim zu Fuß</h1>${matchMedia("(pointer: coarse)").matches ? TOUCH_HELP : DESKTOP_HELP}</div>`;
@@ -29,6 +31,7 @@ export function createControls(camera, canvas, overlay) {
   function release() {
     keys.clear();
     walkId = lookId = null;
+    holding = false;
     push.x = push.y = 0;
     stick.className = stick.style.left = stick.style.top = knob.style.translate = "";
   }
@@ -58,6 +61,14 @@ export function createControls(camera, canvas, overlay) {
   });
 
   button.onclick = () => (asked = true);
+  // Gedrückt halten: Maustaste oder Knopf
+  button.addEventListener("pointerdown", () => (holding = true));
+  addEventListener("mousedown", (e) => {
+    if (mouse.isLocked && e.button === 0) holding = true;
+  });
+  for (const type of ["mouseup", "pointerup", "pointercancel"]) addEventListener(type, (e) => {
+    if (e.pointerId === undefined || e.pointerId !== lookId) holding = false;
+  });
   addEventListener("keydown", (e) => {
     keys.add(e.code);
     if (e.code === "KeyE" && !e.repeat) asked = true;
@@ -69,7 +80,7 @@ export function createControls(camera, canvas, overlay) {
   // Linke Hälfte: Der Stick erscheint unter dem Daumen. Rechte Hälfte: umsehen.
   layer.addEventListener("pointerdown", (e) => {
     if (e.target.id === "pause") return;
-    if (e.clientX < innerWidth / 2 && walkId === null) {
+    if (!aiming && e.clientX < innerWidth / 2 && walkId === null) {
       walkId = e.pointerId;
       centerX = e.clientX;
       centerY = e.clientY;
@@ -90,8 +101,9 @@ export function createControls(camera, canvas, overlay) {
       knob.style.translate = `${push.x * shown}px ${push.y * shown}px`;
       stick.className = far > 1.25 ? "held running" : "held";
     } else if (e.pointerId === lookId) {
-      camera.rotation.y -= (e.clientX - lastX) * TURN;
-      camera.rotation.x = Math.max(-1.5, Math.min(1.5, camera.rotation.x - (e.clientY - lastY) * TURN));
+      const turn = aiming ? TURN * CALM : TURN;
+      camera.rotation.y -= (e.clientX - lastX) * turn;
+      camera.rotation.x = Math.max(-1.5, Math.min(1.5, camera.rotation.x - (e.clientY - lastY) * turn));
       lastX = e.clientX;
       lastY = e.clientY;
     }
@@ -137,5 +149,12 @@ export function createControls(camera, canvas, overlay) {
     button.hidden = !next;
     button.innerHTML = touching ? next : `<kbd>E</kbd> ${next}`;
   }
-  return { active, walk, drive, pressed, offer };
+  function aim(on) {
+    release();
+    aiming = on;
+    mouse.pointerSpeed = on ? CALM : 1;
+    layer.classList.toggle("aiming", on);
+  }
+  const held = () => active() && (holding || keys.has("KeyE") || keys.has("Space"));
+  return { active, walk, drive, pressed, offer, aim, held, get touching() { return touching; } };
 }
