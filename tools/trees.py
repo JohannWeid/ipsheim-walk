@@ -42,17 +42,22 @@ def greenness(rgb):
     return (2 * smooth[..., 1] - smooth[..., 0] - smooth[..., 2]) / (smooth.sum(axis=-1) + 1)
 
 
-def find_trees(bbox, terrain, polygons, dom_tiles, rgb, green):
+def growth(bbox, terrain, dom_tiles):
+    """(Höhe über dem Gelände, Geländehöhe) mit RES Zellen pro Meter."""
+    size = ((bbox[2] - bbox[0]) * RES, (bbox[3] - bbox[1]) * RES)
+    surface = mosaic(bbox, dom_tiles)[..., 0]
+    ground = np.asarray(Image.fromarray(terrain).resize(size, Image.BILINEAR))
+    return np.where((surface > -100) & (surface < 4000), surface - ground, 0), ground
+
+
+def find_trees(bbox, height, ground, polygons, rgb, green):
     """Liefert je Baum: Ost, Nord, Höhe des Stammfußes, Baumhöhe, Kronenradius, Rot, Grün, Blau (0-255).
 
-    polygons: Grundrisse von Gebäuden und Brücken als Listen von (Ost, Nord), dort gibt es keine Bäume.
+    height, ground: aus growth. polygons: Grundrisse von Gebäuden und Brücken als Listen von (Ost, Nord), dort gibt es keine Bäume.
     rgb, green: Luftbild und Grünanteil mit RES Zellen pro Meter.
     """
     e0, n0, e1, n1 = bbox
     size = ((e1 - e0) * RES, (n1 - n0) * RES)
-    surface = mosaic(bbox, dom_tiles)[..., 0]
-    ground = np.asarray(Image.fromarray(terrain).resize(size, Image.BILINEAR))
-    height = np.where((surface > -100) & (surface < 4000), surface - ground, 0)
 
     # Gebäude samt Dachüberstand ausblenden
     mask = Image.new("L", size)

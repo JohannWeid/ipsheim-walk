@@ -2,11 +2,15 @@
 
 Schreibt nach data/demo/ und baut daraus web/data/. Kein echtes Ipsheim!
 """
+import struct
+import zipfile
+
 import numpy as np
 import tifffile
 
 import build
 import common
+import landuse
 
 
 def surface(kind, pts):
@@ -31,8 +35,39 @@ def house(e, n, h, address, w=10, d=8, wall=5, roof=3):
     return "<core:cityObjectMember><bldg:Building>" + "".join(parts) + "</bldg:Building></core:cityObjectMember>"
 
 
+def write_land_use(path, areas):
+    """Kleines Shapefile im Zip wie das der Tatsächlichen Nutzung. areas: (nutzart, bez, (Ost0, Nord0, Ost1, Nord1))."""
+    shp, shx, records, at = b"", b"", b"", 50
+    for i, (use, detail, (e0, n0, e1, n1)) in enumerate(areas):
+        ring = [(e0, n0), (e0, n1), (e1, n1), (e1, n0), (e0, n0)]
+        body = struct.pack("<i4d3i", 5, e0, n0, e1, n1, 1, 5, 0) + b"".join(struct.pack("<2d", *p) for p in ring)
+        shp += struct.pack(">2i", i + 1, len(body) // 2) + body
+        shx += struct.pack(">2i", at, len(body) // 2)
+        at += 4 + len(body) // 2
+        records += b" " + use.encode().ljust(80) + detail.encode().ljust(80)
+    head = struct.pack("<BBBBIHH20x", 3, 126, 1, 1, len(areas), 32 + 2 * 32 + 1, 161)
+    columns = b"".join(name.ljust(11, b"\0") + b"C" + bytes(4) + bytes([80]) + bytes(15) for name in (b"nutzart", b"bez"))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(path, "w") as archive:
+        for ext, content in (("shp", bytes(100) + shp), ("shx", bytes(100) + shx), ("dbf", head + columns + b"\r" + records)):
+            archive.writestr(f"Nutzung.{ext}", content)
+
+
+def write_axes(folder, lines):
+    """Achsen als GML. lines: {Objektart: [(Punkte, Zusatzfelder)]}."""
+    folder.mkdir(parents=True, exist_ok=True)
+    for name in common.AXES:
+        parts = []
+        for points, extra in lines.get(name, []):
+            tags = "".join(f"<adv:{k}>{v}</adv:{k}>" for k, v in extra.items())
+            coords = " ".join(f"{e} {n}" for e, n in points)
+            parts.append(f"<adv:{name}><gml:LineString><gml:posList>{coords}</gml:posList></gml:LineString>{tags}</adv:{name}>")
+        (folder / f"{name}.gml").write_text('<members xmlns:adv="http://www.adv-online.de/namespaces/adv/gid/7.1" '
+                                            'xmlns:gml="http://www.opengis.net/gml/3.2">' + "".join(parts) + "</members>", encoding="utf-8")
+
+
 def main():
-    common.RAW = build.RAW = common.ROOT / "data" / "demo"
+    common.RAW = build.RAW = landuse.RAW = common.ROOT / "data" / "demo"
     cfg = common.load_config()
     se, sn = cfg["start"]
     height = lambda e, n: 305 + 6 * np.sin(e / 180) + 4 * np.cos(n / 130)
@@ -72,7 +107,20 @@ def main():
                             'xmlns:xal="urn:oasis:names:tc:ciq:xsdschema:xAL:2.0" '
                             'xmlns:gml="http://www.opengis.net/gml">' + "".join(houses) + "</core:CityModel>",
                             encoding="utf-8")
-    build.build(cfg)
+    e0, n0, e1, n1 = cfg["bbox"]
+    write_land_use(build.RAW / "tn" / common.LAND_USE, [
+        ("Landwirtschaft", "Grünland", (e0, n0, e1, n1)), ("Landwirtschaft", "Ackerland", (e0, sn + 120, e1, n1)),
+        ("Wohnbaufläche", "", (se - 100, sn - 60, se + 110, sn + 60)), ("Straßenverkehr", "", (e0, sn - 5, e1, sn + 5)),
+        ("Fließgewässer", "", (e0, sn - 100, e1, sn - 94)), ("Landwirtschaft", "Rebfläche", (se + 130, sn + 20, se + 180, sn + 60)),
+        ("Sport-, Freizeit- und Erholungsfläche", "Sportanlage", (se - 260, sn + 15, se - 130, sn + 100)),
+        ("Sport-, Freizeit- und Erholungsfläche", "Spielplatz, Bolzplatz", (se + 120, sn - 50, se + 145, sn - 25)),
+    ])
+    write_axes(build.RAW / "dlm" / "_".join(map(str, cfg["bbox"])), {
+        "AX_Strassenachse": [([(e0, sn), (e1, sn)], {"breiteDerFahrbahn": 6, "besondereVerkehrsbedeutung": 1000})],
+        "AX_Fahrwegachse": [([(se + 115, sn), (se + 115, n1)], {"befestigung": 2000})],
+        "AX_Bahnstrecke": [([(e0, sn - 140), (e1, sn - 140)], {})],
+    })
+    build.furnish(build.survey(cfg))
 
 
 if __name__ == "__main__":

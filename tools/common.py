@@ -2,10 +2,15 @@
 import json
 import math
 from pathlib import Path
+from urllib.parse import urlencode
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data" / "raw"
 OUT = ROOT / "web" / "data"
+
+LAND_USE = "tn_09575.zip"  # Tatsächliche Nutzung, Landkreis Neustadt a.d.Aisch-Bad Windsheim
+WFS = "https://geoservices.bayern.de/wfs/v1/ogc_atkis_basisdlm.cgi"
+AXES = ["AX_Strassenachse", "AX_Fahrwegachse", "AX_WegPfadSteig", "AX_Bahnstrecke", "AX_Gewaesserachse"]
 
 
 def load_config(with_burg=False):
@@ -33,3 +38,13 @@ def products(bbox):
         yield "dom20", f"dom20/DOM/32{e}_{n}_20_DOM.tif", f"32{e}_{n}.tif"
     for e, n in tiles(bbox, 2):
         yield "lod2", f"lod2/citygml/{e}_{n}.gml", f"{e}_{n}.gml"
+
+
+def axes(bbox):
+    """(Dateiname, URL) der Straßen-, Wege-, Bahn- und Gewässerachsen aus dem Basis-DLM."""
+    for name in AXES:
+        yield f"{name}.gml", WFS + "?" + urlencode({
+            "SERVICE": "WFS", "REQUEST": "GetFeature", "VERSION": "2.0.0", "TYPENAMES": f"adv:{name}",
+            "NAMESPACES": "xmlns(adv,http://www.adv-online.de/namespaces/adv/gid/7.1)",
+            "BBOX": ",".join(map(str, bbox)) + ",urn:ogc:def:crs:EPSG::25832",
+        })

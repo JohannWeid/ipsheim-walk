@@ -11,19 +11,27 @@ import mapbox_earcut
 import numpy as np
 import tifffile
 from lxml import etree
-from PIL import Image
+from scipy import ndimage
 
+from backdrop import write_backdrop
 from common import OUT, RAW, load_config, products
-from facades import Site, build_facades, kind_of
+from facades import ROOF_RES, Site, build_facades, kind_of, raster_at, roof_raster
+from ground import Grid, base_color, build_fields, find_solar, number_fields, surface_heights, write_ground
+from landuse import read_axes, read_land_use
+from props import place_props
+from roofs import dress_roof, tile_color
 from streets import build_streets, split_address
-from trees import RES, find_trees, greenness, mosaic
+from trees import RES, find_trees, greenness, growth, mosaic
 
-Image.MAX_IMAGE_PIXELS = None
 GML = "{http://www.opengis.net/gml}"
 BRIDGE = "53001_1800"  # Gebäudefunktion "Brücke" in den LoD2-Daten
-WALL_COLORS = [(232, 224, 204), (220, 205, 175), (238, 236, 228), (205, 170, 140), (214, 196, 150), (190, 186, 176)]
-BRIDGE_COLOR = (150, 148, 142)
-CANOPY_COLOR = (124, 102, 80)
+# Putzfarben fränkischer Orte, etwas kräftiger als in echt
+WALL_COLORS = [(250, 236, 210), (250, 216, 160), (252, 246, 234), (240, 182, 146), (246, 200, 132), (216, 224, 200),
+               (244, 208, 190), (206, 218, 226), (234, 168, 128), (250, 228, 190)]
+BARN_COLORS = [(196, 152, 112), (214, 176, 134), (178, 134, 100), (226, 206, 172), (190, 120, 92)]
+HALL_COLORS = [(222, 218, 206), (200, 208, 206), (216, 200, 172)]
+BRIDGE_COLOR = (190, 180, 164)
+CANOPY_COLOR = (156, 112, 78)
 
 
 def require(product, name):
@@ -49,19 +57,6 @@ def build_terrain(bbox, names):
     if np.isnan(grid).all():
         raise SystemExit("Keine gültigen Höhenwerte")
     return np.where(np.isnan(grid), np.nanmin(grid), grid).astype(np.float32)
-
-
-def build_texture(bbox, names, max_size):
-    e0, n0, e1, n1 = bbox
-    scale = min(5.0, max_size / max(e1 - e0, n1 - n0))  # Pixel pro Meter, DOP20 = 5
-    canvas = Image.new("RGB", (round((e1 - e0) * scale), round((n1 - n0) * scale)))
-    for name in names:
-        e, n = (int(v) * 1000 for v in name[2:-4].split("_"))
-        arr = tifffile.imread(require("dop20", name))
-        side = round(1000 * scale)
-        img = Image.fromarray(arr[..., :3]).resize((side, side), Image.LANCZOS)
-        canvas.paste(img, (round((e - e0) * scale), round((n1 - n - 1000) * scale)))
-    canvas.save(OUT / "ground.jpg", quality=88)
 
 
 def ring(element):
@@ -193,10 +188,21 @@ def skirt(rings, terrain, bbox):
     return np.array(quads).reshape(-1, 3)
 
 
-def build_buildings(bbox, names, origin, terrain):
+def roof_color(ground, rgb, bbox):
+    """Mittlere Luftbildfarbe eines Dachs."""
+    row, col = [], []
+    for t in np.linspace(0.15, 0.75, 4):  # Ringe zur Mitte hin
+        pts = ground[:, :2] + (ground[:, :2].mean(axis=0) - ground[:, :2]) * t
+        col += list((pts[:, 0] - bbox[0]) * RES)
+        row += list((bbox[3] - pts[:, 1]) * RES)
+    row, col = np.clip(np.array(row, int), 0, rgb.shape[0] - 1), np.clip(np.array(col, int), 0, rgb.shape[1] - 1)
+    return np.median(rgb[row, col], axis=0)
+
+
+def build_buildings(bbox, names, origin, terrain, rgb):
     e0, n0, e1, n1 = bbox
-    walls, colors, roofs, footprints, outlines, decks = [], [], [], [], [], {}
-    houses, roof_tris = [], []
+    walls, colors, tiles_, tile_colors, bridge_tris, footprints, outlines, bridges, decks = [], [], [], [], [], [], [], [], {}
+    houses, roof_tris, smoke, tops = [], [], [], []
     count = 0
     for name in names:
         for _, el in etree.iterparse(str(require("lod2", name)), tag="{*}Building", resolve_entities=False):
@@ -228,45 +234,71 @@ def build_buildings(bbox, names, origin, terrain):
             if not (e0 <= e < e1 and n0 <= n < n1):
                 continue
             count += 1
-            canopy = kind_of(function) == "canopy"
-            solid = not bridge and not canopy  # Hindernis mit Wänden
-            color = BRIDGE_COLOR if bridge else CANOPY_COLOR if canopy else random.Random(count).choice(WALL_COLORS)
-            if canopy:
+            ground = max((rings[0] for rings in surfaces["GroundSurface"]), key=ring_area, default=None)
+            area = ring_area(ground) if ground is not None else 0.0
+            kind = "bridge" if bridge else kind_of(function, address is not None, area)
+            solid = kind not in ("bridge", "canopy")  # Hindernis mit Wänden
+            rng = random.Random(count)
+            color = {"bridge": BRIDGE_COLOR, "canopy": CANOPY_COLOR}.get(kind) or rng.choice(
+                WALL_COLORS if kind in ("house", "garage", "church") else HALL_COLORS if area > 500 else BARN_COLORS)
+            if kind == "church":
+                color = WALL_COLORS[0]
+            if kind == "canopy":
                 sides = [canopy_frame(surfaces["WallSurface"], terrain, bbox)]
             else:
                 sides = [triangulate(rings).reshape(-1, 3) for rings in surfaces["WallSurface"]]
             if solid:
                 sides += [skirt(rings, terrain, bbox) for rings in surfaces["GroundSurface"]]
+            foot = float(np.median([ground_at(p, terrain, bbox) for p in ground])) if ground is not None else 0.0
             for tris in sides:
-                walls.append(local(tris, origin))
-                colors.append(np.tile(color, (len(tris), 1)))
-            for rings in surfaces["RoofSurface"]:
-                tris = triangulate(rings)
-                roofs.append(local(tris, origin).reshape(-1, 3))
-                if solid:
-                    roof_tris.append(tris)
-                if bridge:
+                if len(tris):
+                    walls.append(np.column_stack([local(tris, origin), tris[:, 2] - foot if solid else np.full(len(tris), -9.0)]))
+                    colors.append(np.tile(color, (len(tris), 1)))
+            covers = [(rings, triangulate(rings)) for rings in surfaces["RoofSurface"]]
+            if kind == "bridge":
+                for _, tris in covers:
                     deck_cells(tris, bbox, decks)
+                    bridge_tris.append(local(tris, origin).reshape(-1, 3))
+            else:
+                shade = tile_color(roof_color(ground, rgb, bbox), rng) if ground is not None else CANOPY_COLOR
+                tops.append(([rings for rings, _ in covers], kind, area, count, shade))
+                if solid:
+                    roof_tris += [tris for _, tris in covers]
             outlines += [rings[0][:, :2] for rings in surfaces["GroundSurface"]]
-            if surfaces["GroundSurface"] and solid:
-                ground = max((rings[0] for rings in surfaces["GroundSurface"]), key=ring_area)
-                area = ring_area(ground)
-                houses.append({"kind": kind_of(function, address is not None, area), "area": area, "address": split_address(address),
-                               "walls": surfaces["WallSurface"], "ground": ground})
+            if kind == "bridge":
+                bridges += [rings[0][:, :2] for rings in surfaces["GroundSurface"]]
+            if ground is not None and solid:
+                houses.append({"kind": kind, "area": area, "address": split_address(address), "walls": surfaces["WallSurface"], "ground": ground})
             for rings in surfaces["GroundSurface"] if solid else []:
                 footprints.append([[round(float(p[0] - origin[0]), 2), round(float(origin[1] - p[1]), 2)] for p in rings[0]])
-    for filename, parts, dtype in (("walls.bin", walls, "<f4"), ("wall_colors.bin", colors, "u1"), ("roofs.bin", roofs, "<f4")):
-        data = np.concatenate(parts) if parts else np.zeros((0, 3))
+    # Dächer erst jetzt, weil ihr Überstand von den Nachbardächern abhängt
+    raster = roof_raster(bbox, np.concatenate(roof_tris) if roof_tris else [])
+    for covers, kind, area, number, shade in tops:
+        if kind != "canopy":
+            covers, trim, trim_colors, puff = dress_roof(covers, kind, area, number, lambda e, n: raster_at(raster, ROOF_RES, bbox, e, n))
+            walls.append(np.column_stack([local(trim, origin), np.full(len(trim), -9.0)]))  # -9: Holz und Ziegel ohne Putz
+            colors.append(trim_colors)
+            if puff:
+                smoke.append(local(np.array(puff), origin).round(2).tolist())
+        for rings in covers:
+            tris = triangulate(rings)
+            tiles_.append(local(tris, origin).reshape(-1, 3))
+            tile_colors.append(np.tile(shade, (tris.shape[0] * 3, 1)))
+    # walls.bin: x, y, z, Höhe über dem Boden (-9 = Holz, Ziegel, Beton)
+    for filename, parts, dtype, width in (("walls.bin", walls, "<f4", 4), ("wall_colors.bin", colors, "u1", 3), ("bridges.bin", bridge_tris, "<f4", 3),
+                                          ("roofs.bin", tiles_, "<f4", 3), ("roof_colors.bin", tile_colors, "u1", 3)):
+        data = np.concatenate(parts) if parts else np.zeros((0, width))
         data.astype(dtype).tofile(OUT / filename)
     (OUT / "footprints.json").write_text(json.dumps(footprints))
     # [Rasterzelle, Höhe]: hier läuft man auf der Brücke statt im Bachbett
     (OUT / "decks.json").write_text(json.dumps([[c, round(h - origin[2], 2)] for c, h in decks.items()]))
-    return count, outlines, houses, np.concatenate(roof_tris) if roof_tris else np.zeros((0, 3, 3))
+    return {"count": count, "outlines": outlines, "bridges": bridges, "houses": houses, "smoke": smoke, "footprints": footprints,
+            "roofs": raster}
 
 
 def tiles(product, names):
-    """(Ost, Nord, Pfad) der 20-cm-Kacheln."""
-    return [(*(int(v) * 1000 for v in name[2:-4].split("_")), require(product, name)) for name in names]
+    """(Ost, Nord, Pfad) der Kacheln. Luftbild und Oberfläche tragen die Zone 32 im Namen."""
+    return [(*(int(v[-m:]) * 1000 for v, m in zip(name[:-4].split("_"), (3, 4))), require(product, name)) for name in names]
 
 
 def write_points(name, points, origin):
@@ -289,7 +321,8 @@ def write_streets(streets, origin):
     return len(data)
 
 
-def build(cfg):
+def survey(cfg):
+    """Rechenintensiver Teil: Gebäude, Bäume, Boden. Schreibt Gelände, Häuser und Bäume."""
     bbox = cfg["bbox"]
     names = {"dgm1": [], "dop20": [], "dom20": [], "lod2": []}
     for product, _, name in products(bbox):
@@ -298,36 +331,56 @@ def build(cfg):
 
     terrain = build_terrain(bbox, names["dgm1"])
     e, n = cfg["start"]
-    ground = float(terrain[bbox[3] - n, e - bbox[0]])
-    origin = (e, n, ground)
-    (terrain - ground).astype("<f4").tofile(OUT / "terrain.bin")
-    build_texture(bbox, names["dop20"], cfg["max_texture"])
-    count, outlines, houses, roofs = build_buildings(bbox, names["lod2"], origin, terrain)
+    origin = (e, n, float(terrain[bbox[3] - n, e - bbox[0]]))
+    surface = surface_heights(terrain)
+    (surface - origin[2]).astype("<f4").tofile(OUT / "terrain.bin")
     rgb = mosaic(bbox, tiles("dop20", names["dop20"]))
     green = greenness(rgb)
+    town = build_buildings(bbox, names["lod2"], origin, terrain, rgb)
+    houses = town["houses"]
+    height, soil = growth(bbox, terrain, tiles("dom20", names["dom20"]))
+    trees = find_trees(bbox, height, soil, town["outlines"], rgb, green)
     # trees.bin: x, y, z, Höhe, Kronenradius, Rot, Grün, Blau
-    tree_count = write_points("trees.bin", find_trees(bbox, terrain, outlines, tiles("dom20", names["dom20"]), rgb, green), origin)
-    # facades.bin: x, y, z, Drehung, Breite, Höhe, Art, Rot, Grün, Blau
-    site = Site(bbox, terrain, roofs, (green, RES))
-    facade_count = write_points("facades.bin", build_facades(houses, site), origin)
-    street_count = write_streets(build_streets(houses, site), origin)
+    write_points("trees.bin", trees, origin)
 
+    grid = Grid(bbox, RES)
+    areas, axes = read_land_use(bbox), read_axes(bbox)
+    classes = grid.classes(areas)
+    built = grid.fill([h["ground"][:, :2] for h in houses])
+    near_bridge = ndimage.binary_dilation(grid.fill(town["bridges"]), iterations=3 * RES) if town["bridges"] else np.zeros(grid.shape, bool)
+    fields, roads = build_fields(grid, classes, built, near_bridge, green, axes)
+    base = base_color(classes, rgb, green, RES, number_fields(areas, grid))
+    site = Site(bbox, terrain, town["roofs"], (green, RES))
+    site.layers["road"] = (np.minimum(fields["road"], fields["walk"]) < 0, RES)
+    return {"bbox": bbox, "names": names, "origin": origin, "surface": surface, "town": town, "trees": trees, "grid": grid, "areas": areas,
+            "classes": classes, "built": built, "fields": fields, "roads": roads, "base": base, "solar": find_solar(rgb, built & ~grid.fill([h["ground"][:, :2] for h in houses if h["kind"] == "church"])), "site": site,
+            "height": height, "green": green, "axes": axes}
+
+
+def furnish(w):
+    """Schreibt Boden, Fassaden, Straßennamen und Umgebung aus dem Ergebnis von survey."""
+    bbox, origin, grid, site, houses = w["bbox"], w["origin"], w["grid"], w["site"], w["town"]["houses"]
+    e, n, _ = origin
+    write_ground(OUT, grid, w["fields"], w["base"], w["built"], w["solar"], w["trees"], w["surface"], origin)
+    # facades.bin: x, y, z, Drehung, Breite, Höhe, Art, Rot, Grün, Blau
+    openings = build_facades(houses, site)
+    facade_count = write_points("facades.bin", openings, origin)
+    # props.bin: x, y, z, Art, Drehung, Länge, Höhe, Anstieg über die Länge, Ton (siehe tools/props.py)
+    prop_count = write_points("props.bin", place_props(w, openings, OUT), origin)
+    street_count = write_streets(build_streets(houses, site), origin)
     meta = {
-        "width": terrain.shape[1],
-        "height": terrain.shape[0],
-        # Mitte der nordwestlichsten Rasterzelle und Außenkanten des Luftbilds, lokal
-        "x0": bbox[0] + 0.5 - e,
-        "z0": n - bbox[3] + 0.5,
+        "columns": w["surface"].shape[1], "rows": w["surface"].shape[0],
+        # Ecke des Höhenrasters (Abstand 2 m) und Außenkanten des Gebiets, lokal
+        "x0": bbox[0] + 0.5 - e, "z0": n - bbox[3] + 0.5,
         "extent": [bbox[0] - e, n - bbox[3], bbox[2] - e, n - bbox[1]],
-        "buildings": count,
-        "trees": tree_count,
+        "smoke": w["town"]["smoke"], **write_backdrop(bbox, w["names"], tiles, origin),
     }
     (OUT / "meta.json").write_text(json.dumps(meta))
-    print(f"Fertig: {terrain.shape[1]} x {terrain.shape[0]} m, {count} Gebäude, {tree_count} Bäume, {facade_count} Fenster und Türen, "
-          f"{street_count} Straßen -> {OUT}")
+    print(f"Fertig: {bbox[2] - bbox[0]} x {bbox[3] - bbox[1]} m, {w['town']['count']} Gebäude, {len(w['trees'])} Bäume, "
+          f"{facade_count} Fenster und Türen, {street_count} Straßen, {prop_count} Büsche und Kleinteile -> {OUT}")
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--burg", action="store_true", help="Gebiet bis Burg Hoheneck erweitern")
-    build(load_config(ap.parse_args().burg))
+    furnish(survey(load_config(ap.parse_args().burg)))

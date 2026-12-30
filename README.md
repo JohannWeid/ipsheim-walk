@@ -1,18 +1,23 @@
 # Ipsheim zu Fuß
 
-Ein kleines Browserspiel: zu Fuß durch den Markt Ipsheim in Mittelfranken laufen.
-Gelände, Luftbild, Gebäude und Bäume stammen aus den offenen Geodaten der Bayerischen Vermessungsverwaltung.
+Ein kleines Browserspiel im Low-Poly-Look: zu Fuß durch den Markt Ipsheim in Mittelfranken laufen.
+Grundlage sind die offenen Geodaten der Bayerischen Vermessungsverwaltung, gezeichnet ist alles frei.
 
-![Blick die Straße entlang zur Kirche St. Johannis](docs/screenshot.jpg)
+![Marktplatz mit Brunnen, hinten der Turm der Kirche St. Johannis](docs/screenshot.jpg)
 
-Lage, Form und Höhe der Gebäude und Bäume sind echt. Fenster, Türen, Tore, Läden und Wandfarben sind nach
-Regeln erfunden und zeigen nicht das wirkliche Aussehen der Häuser. Die Straßennamen kommen aus den amtlichen
-Adressen, die Straßenschilder an den Häusern sind frei platziert.
+Echt sind Gelände, Lage und Form der Häuser, Straßenverlauf und (wo erfasst) Fahrbahnbreite, Bach- und Bahnlinien, Feldgrenzen
+sowie Lage und Höhe von Bäumen, Büschen und Hecken. Auch das Gelände gleich außerhalb des begehbaren Gebiets ist echt,
+aber ohne Gebäude. Die Hügelketten am Horizont dahinter sind erfunden, die Burg Hoheneck ist nicht zu sehen.
+
+Erfunden sind Fenster, Türen, Wandfarben, Kamine, Zäune, Laternen, Bänke, Autos, der Brunnen am Marktplatz,
+Bushäuschen, Grabsteine und alle übrigen Kleinteile. Sie stehen nach Regeln dort, wo sie hinpassen, und zeigen
+nicht das wirkliche Aussehen der Grundstücke. Die Straßennamen kommen aus den amtlichen Adressen, die Schilder
+an den Häusern sind frei platziert.
 
 ## Starten
 
 Voraussetzungen: Python 3.10+, ein aktueller Browser und Internet (three.js kommt vom CDN).
-Die Geodaten liegen nicht im Repo. Der Download holt rund 590 MB.
+Die Geodaten liegen nicht im Repo. Der Download holt rund 620 MB, der Build dauert einige Minuten.
 
 Windows (PowerShell):
 
@@ -38,4 +43,6 @@ Steuerung: WASD = laufen, Shift = rennen, Maus = umsehen, M = ganze Karte, Esc =
 
 Datenquelle: Bayerische Vermessungsverwaltung – [www.geodaten.bayern.de](https://www.geodaten.bayern.de)
 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de)), Daten verändert.
-Verwendet werden DGM1 (Gelände), DOP20 (Luftbild), LoD2 (Gebäude und Adressen) und DOM20 (Oberfläche, daraus die Bäume). Das gilt auch für das Bild oben.
+Verwendet werden DGM1 (Gelände), DOM20 (Oberfläche, daraus Bäume und Büsche), DOP20 (Luftbild, daraus nur Farbtöne und
+Beläge), LoD2 (Gebäude und Adressen), die Tatsächliche Nutzung aus ALKIS (Flächen) und die Verkehrs- und Gewässerachsen
+aus dem ATKIS Basis-DLM. Das gilt auch für das Bild oben.

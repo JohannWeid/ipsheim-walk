@@ -20,22 +20,36 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Kein Spielinhalt au�
 - Läuft mit echten Daten (geprüft am 30.12.2026): Kachel-URLs, DGM 1000x1000, LZW-TIFF, CityGML 1.0
   ohne BuildingPart, Grundrisse deckungsgleich mit dem Luftbild.
 - Gebiet reicht bis zum östlichen Ortsrand, Startpunkt ist der Marktplatz mit Blick nach Westen zur Kirche.
+- Optik: Low-Poly-Indie-Look mit warmer Nachmittagssonne. Echt bleiben Lage, Form und Höhe, frei sind Farben und Muster.
+  Das Luftbild ist nicht mehr zu sehen, es liefert nur Farbtöne und Beläge.
+- web/style.js: Licht, Himmel, Muster, painted() (Lambert mit eigenem Shader-Stück), Swarm (viele gleiche Dinge, nur die
+  Umgebung wird gezeichnet), Culling. Schatten werden nur beim Laufen neu gerechnet. scene.matrixWorldAutoUpdate ist aus:
+  Was sich bewegt, muss updateMatrixWorld() selbst aufrufen.
+- Boden: tools/ground.py schreibt Grundfarbe (ground.jpg) und Abstandsfelder (layers_a: Fahrbahn, Gehsteig, Pflaster;
+  layers_b: Wasser, Weg, Bahn; layers_c: Hauswand, Baumschatten, Solar). Der Shader in web/ground.js malt daraus scharfe Kanten.
+  Gehsteige sind ein eigenes Netz, 11 cm über dem Gelände.
+- tools/landuse.py liest Nutzung (TN-Zip) und Achsen (WFS). Straßen liegen auf der amtlichen Achse, in der Straßenfläche
+  zentriert, Breite echt oder geschätzt. Gehsteige gibt es, wo die Straßenfläche breiter ist als die Fahrbahn.
+- Dächer: tools/roofs.py ergänzt Überstand, Traufbrett und Kamin, Ziegelfarbe nach dem Luftbild.
 - Brücken (Funktion 53001_1800) sind keine Hindernisse: build.py schreibt ihre Fahrbahnhöhe nach decks.json.
 - Gebäude, deren Boden über dem Gelände liegt, bekommen einen Sockel (skirt in build.py).
 - Bäume: tools/trees.py findet sie aus DOM20 minus DGM1, geprüft am Grün des Luftbilds (Höhe, Kronenradius
-  und Farbe sind echt, die Kronenform nicht). web/trees.js zeichnet sie, Stämme sind Hindernisse.
-  Hecken unter 2,5 m fehlen. Nadelbäume werden nicht unterschieden.
+  und Farbton sind echt, die Kronenform nicht). Stämme sind Hindernisse. Nadelbäume werden nicht unterschieden.
+- Ausstattung: tools/props.py. Büsche und Hecken (0,55 bis 2,6 m) sind echt, der Rest ist erfunden und nach Regeln gesetzt.
+  Neue Art: in KINDS (props.py und web/props.js, gleiche Reihenfolge) und MODELS eintragen.
+- Gras und Blumen: web/grass.js, komplett im Shader, Bewuchs aus plants.png.
+- Fernsicht: tools/backdrop.py nimmt Gelände und Wald der ganzen geladenen Kacheln (ohne Gebäude, die Burg ist nicht zu sehen),
+  dahinter erfundene Hügelketten.
 - Fassaden: tools/facades.py setzt Fenster, Türen, Tore und Läden nach Nutzung, Adresse, Traufhöhe und danach,
-  was vor der Wand liegt (Türen dort, wo es frei und gepflastert ist). Nicht echt, nur plausibel. Fester Zufall
-  je Gebäude. web/facades.js malt die Texturen selbst.
+  was vor der Wand liegt. Nicht echt, nur plausibel. Fester Zufall je Gebäude. Alle Bilder in einem Atlas (web/facades.js).
 - Überdachungen (51009_1610) sind offen gezeichnet und begehbar.
 - build.py sortiert Wand und Dach nach Neigung statt nach Bezeichnung und schließt Löcher: Bei einigen Gebäuden
   (z. B. Marktplatz 12) sind die LoD2-Daten fehlerhaft.
-- Straßennamen: tools/streets.py nimmt sie aus den Gebäudeadressen (streets.json). Straßenverläufe stehen nicht in
-  den Daten: Als Straße gilt die große zusammenhängende Pflasterfläche im Luftbild, schmale Wege fehlen darin.
+- Straßennamen: tools/streets.py nimmt sie aus den Gebäudeadressen (streets.json).
   Schilder hängen nur an Wänden mit Blick auf die eigene Straße, ihre Standorte sind erfunden.
-- web/map.js: Minikarte (Norden oben) mit aktueller Straße nach den nächsten Häusern, Taste M öffnet die ganze Karte.
-  web/streets.js: Schilder und Straßensuche.
+- web/map.js: Minikarte (Norden oben, Bild aus map.jpg) mit aktueller Straße, Taste M öffnet die ganze Karte.
+- Tempo: Ziel sind 60 Bilder/s auf Intel-UHD-Grafik. Wenige Zeichenaufträge sind wichtiger als wenige Dreiecke.
+  main.js senkt bei Bedarf die Auflösung.
 - --burg ist noch nicht mit echten Daten getestet.
 
 ## Nächste Schritte (nach Absprache)

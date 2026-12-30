@@ -1,7 +1,6 @@
 """Straßennamen aus den Gebäudeadressen: Häuser je Straße, Kartenbeschriftungen und Schilder an Hauswänden.
 
-Namen und Adressen sind echt, die Standorte der Schilder sind erfunden. Wo Straßen verlaufen, steht nicht in
-den Daten: Als Straße gilt die große zusammenhängende Pflasterfläche im Luftbild.
+Namen und Adressen sind echt, die Standorte der Schilder sind erfunden.
 """
 import re
 from collections import defaultdict
@@ -22,20 +21,6 @@ def split_address(text):
     """'Hauptstraße 10a' -> ('Hauptstraße', 10); ohne Hausnummer None."""
     match = re.fullmatch(r"(.+?)\s+(\d+)\s*\w?", (text or "").strip())
     return (match[1], int(match[2])) if match else None
-
-
-def find_roads(site):
-    """Raster der Straßenflächen: weder grün noch überdacht, mindestens 4,5 m breit, zusammenhängend über 4000 m²."""
-    e0, n0, e1, n1 = site.bbox
-    row, col = np.mgrid[0:(n1 - n0) * ROAD_RES, 0:(e1 - e0) * ROAD_RES]
-    e, n = e0 + (col + 0.5) / ROAD_RES, n1 - (row + 0.5) / ROAD_RES
-    paved = (site.at("green", e, n) < 0.05) & ~np.isfinite(site.at("roof", e, n))
-    r = 5
-    y, x = np.mgrid[-r:r + 1, -r:r + 1]
-    label, _ = ndimage.label(ndimage.binary_opening(paved, np.hypot(y, x) <= 2.25 * ROAD_RES))
-    size = np.bincount(label.ravel())
-    size[0] = 0
-    return size[label] > 4000 * ROAD_RES ** 2
 
 
 class Neighbourhood:
@@ -116,7 +101,10 @@ def sign_for(house, index, name, site, neighbourhood):
 
 
 def build_streets(houses, site):
-    """Je Straße: name, houses (Ost, Nord), labels (Ost, Nord, Winkel), signs (Ost, Nord, Höhe, Drehung, Breite)."""
+    """Je Straße: name, houses (Ost, Nord), labels (Ost, Nord, Winkel), signs (Ost, Nord, Höhe, Drehung, Breite).
+
+    site braucht die Ebene road: Fahrbahnen und Gehsteige.
+    """
     homes = [h for h in houses if h["address"]]
     if not homes:
         return []
@@ -124,8 +112,7 @@ def build_streets(houses, site):
     names = [h["address"][0] for h in homes]
     neighbourhood = Neighbourhood(points, names)
 
-    mask = find_roads(site)
-    site.layers["road"] = (mask, ROAD_RES)
+    mask, _ = site.layers["road"]
     row, col = np.nonzero(mask[::4, ::4])  # alle 2 m
     road = np.column_stack([site.bbox[0] + (col * 4 + 0.5) / ROAD_RES, site.bbox[3] - (row * 4 + 0.5) / ROAD_RES])
     room = ndimage.distance_transform_edt(mask)[row * 4, col * 4] / ROAD_RES

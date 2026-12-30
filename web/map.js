@@ -4,29 +4,17 @@ const BASE = 1.5; // Pixel pro Meter im vorbereiteten Kartenbild
 const MINI = 0.9; // Bildschirmpixel pro Meter in der Minikarte
 
 /** Minikarte oben rechts (Norden oben) mit Straßenname, Taste M öffnet die ganze Karte. */
-export function createMap({ image, extent: [minX, minZ, maxX, maxZ], footprints, streets }) {
+export function createMap({ image, extent: [minX, minZ, maxX, maxZ], streets }) {
   const panel = document.getElementById("map"), caption = document.getElementById("street");
   const mini = panel.querySelector("canvas"), big = document.getElementById("bigmap");
   const width = maxX - minX, height = maxZ - minZ;
   const streetAt = streetFinder(streets);
 
-  // Kartenbild: aufgehelltes Luftbild mit Gebäuden
+  // Kartenbild aus tools/ground.py, auf eine handliche Größe gebracht
   const base = document.createElement("canvas");
   base.width = Math.round(width * BASE);
   base.height = Math.round(height * BASE);
-  const b = base.getContext("2d");
-  b.drawImage(image, 0, 0, base.width, base.height);
-  b.fillStyle = "rgba(255,255,255,.35)";
-  b.fillRect(0, 0, base.width, base.height);
-  b.beginPath();
-  for (const poly of footprints) {
-    poly.forEach(([x, z], i) => b[i ? "lineTo" : "moveTo"]((x - minX) * BASE, (z - minZ) * BASE));
-    b.closePath();
-  }
-  b.fillStyle = "#b4654c";
-  b.fill();
-  b.strokeStyle = "#7a3d2c";
-  b.stroke();
+  base.getContext("2d").drawImage(image, 0, 0, base.width, base.height);
 
   // erst je Straße eine Beschriftung, große Straßen zuerst, dann die Wiederholungen
   const labels = streets.flatMap(({ name, houses, labels }) => labels.map(([x, z, angle], n) => ({ name, x, z, angle, n, size: houses.length })))
@@ -34,7 +22,7 @@ export function createMap({ image, extent: [minX, minZ, maxX, maxZ], footprints,
 
   /** Schreibt die Namen; place liefert den Bildpunkt. Am Rand rücken sie ins Bild, was andere verdecken würde, entfällt. */
   function drawLabels(c, font, place) {
-    c.font = `600 ${font}px system-ui, sans-serif`;
+    c.font = `600 ${font}px 'Trebuchet MS', system-ui, sans-serif`;
     c.textAlign = "center";
     c.textBaseline = "middle";
     c.lineJoin = "round";
@@ -53,10 +41,10 @@ export function createMap({ image, extent: [minX, minZ, maxX, maxZ], footprints,
       c.save();
       c.translate(px, py);
       c.rotate(angle);
-      c.strokeStyle = "rgba(255,255,255,.9)";
+      c.strokeStyle = "rgba(255,250,238,.95)";
       c.lineWidth = font / 3.5;
       c.strokeText(name, 0, 0);
-      c.fillStyle = "#1c2733";
+      c.fillStyle = "#4a3a34";
       c.fillText(name, 0, 0);
       c.restore();
     }
@@ -72,10 +60,10 @@ export function createMap({ image, extent: [minX, minZ, maxX, maxZ], footprints,
     c.lineTo(0, size * 0.4);
     c.lineTo(-size * 0.7, size * 0.8);
     c.closePath();
-    c.fillStyle = "#1f5fd0";
+    c.fillStyle = "#e2553f";
     c.fill();
     c.lineWidth = size / 5;
-    c.strokeStyle = "#fff";
+    c.strokeStyle = "#fffaf0";
     c.stroke();
     c.restore();
   }
@@ -128,7 +116,7 @@ export function createMap({ image, extent: [minX, minZ, maxX, maxZ], footprints,
       return;
     }
     const c = mini.getContext("2d"), size = mini.width, ratio = Math.min(devicePixelRatio, 2), s = MINI * ratio;
-    c.fillStyle = "#cdd3c8";
+    c.fillStyle = "#b9cc92";
     c.fillRect(0, 0, size, size);
     c.drawImage(base, size / 2 + (minX - x) * s, size / 2 + (minZ - z) * s, width * s, height * s);
     drawLabels(c, 11 * ratio, (lx, lz) => [size / 2 + (lx - x) * s, size / 2 + (lz - z) * s]);

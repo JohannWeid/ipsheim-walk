@@ -11,10 +11,10 @@ WINDOW, SHUTTER, SMALL, DOOR, GARAGE, GATE, ARCHED, LOUVER = range(8)
 ROOF_RES = 4  # Zellen pro Meter im Dachhöhenraster
 
 WHITE = (255, 255, 255)
-SHUTTERS = [(74, 98, 72), (96, 74, 54), (112, 60, 48), (92, 104, 112), (128, 116, 92)]
-DOORS = [(104, 72, 46), (78, 58, 44), (62, 78, 66), (90, 96, 100), (214, 212, 204), (120, 50, 42)]
-GARAGES = [(226, 226, 220), (170, 172, 170), (112, 84, 60), (84, 88, 92), (196, 186, 164)]
-GATES = [(104, 78, 54), (86, 66, 48), (122, 98, 72), (70, 88, 70), (110, 112, 110)]
+SHUTTERS = [(92, 140, 96), (156, 98, 66), (176, 84, 66), (96, 134, 156), (206, 164, 98), (118, 152, 128)]
+DOORS = [(162, 104, 66), (120, 82, 62), (86, 128, 104), (98, 126, 152), (232, 224, 208), (184, 78, 62), (214, 160, 78)]
+GARAGES = [(244, 238, 224), (204, 198, 186), (164, 116, 80), (120, 132, 146), (226, 206, 170)]
+GATES = [(156, 108, 72), (130, 90, 64), (178, 128, 86), (102, 134, 104), (150, 84, 66)]
 
 
 def kind_of(function, has_address=False, area=0.0):
@@ -52,25 +52,33 @@ def roof_raster(bbox, roofs):
     return grid
 
 
+def raster_at(grid, res, bbox, e, n):
+    """Wert eines Rasters an UTM-Punkten."""
+    if np.ndim(e) == 0:  # einzelne Punkte ohne Umweg über Felder, das spart viel Zeit
+        col, row = int((e - bbox[0]) * res), int((bbox[3] - n) * res)
+        return grid[min(max(row, 0), grid.shape[0] - 1), min(max(col, 0), grid.shape[1] - 1)]
+    col = ((e - bbox[0]) * res).astype(int)
+    row = ((bbox[3] - n) * res).astype(int)
+    return grid[np.minimum(np.maximum(row, 0), grid.shape[0] - 1), np.minimum(np.maximum(col, 0), grid.shape[1] - 1)]
+
+
 class Site:
-    """Fragt Raster an beliebigen UTM-Punkten ab. roofs: Dreiecke aller Dächer, green: (Raster, Zellen pro Meter)."""
+    """Fragt Raster an beliebigen UTM-Punkten ab. roofs: aus roof_raster, green: (Raster, Zellen pro Meter)."""
 
     def __init__(self, bbox, terrain, roofs, green):
-        self.bbox, self.layers = bbox, {"terrain": (terrain, 1), "roof": (roof_raster(bbox, roofs), ROOF_RES), "green": green}
+        self.bbox, self.layers = bbox, {"terrain": (terrain, 1), "roof": (roofs, ROOF_RES), "green": green}
 
     def at(self, layer, e, n):
-        grid, res = self.layers[layer]
-        col = np.clip(((np.asarray(e) - self.bbox[0]) * res).astype(int), 0, grid.shape[1] - 1)
-        row = np.clip(((self.bbox[3] - np.asarray(n)) * res).astype(int), 0, grid.shape[0] - 1)
-        return grid[row, col]
+        return raster_at(*self.layers[layer], self.bbox, e, n)
 
 
 class Facade:
     """Zusammenhängende Wand in einer Ebene. u läuft von außen gesehen nach rechts, in Metern."""
 
-    def __init__(self, normal, offset, polygons):
+    def __init__(self, normal, offset, polygons, depths):
         self.normal, self.right, self.offset = normal, np.array([-normal[1], normal[0]]), offset
         self.polygons = polygons  # je Polygon eine Liste von Ringen (u, z)
+        self.depths = depths  # je Polygon (Steigung, Abstand): so weit steht es an der Stelle u vor der gemeinsamen Ebene
         us = np.concatenate([p[0][:, 0] for p in polygons])
         self.u0, self.u1 = us.min(), us.max()
         self.width = self.u1 - self.u0
@@ -78,6 +86,12 @@ class Facade:
     def point(self, u, out=0.0):
         e = self.right[0] * u + self.normal[0] * (self.offset + out)
         return e, self.right[1] * u + self.normal[1] * (self.offset + out)
+
+    def bulge(self, u, w):
+        """Wie weit die Wand zwischen u - w/2 und u + w/2 vor der gemeinsamen Ebene steht."""
+        out = [k * x + d for p, (k, d) in zip(self.polygons, self.depths) for x in (u - w / 2, u + w / 2)
+               if p[0][:, 0].min() <= x <= p[0][:, 0].max()]
+        return max(out, default=0.0)
 
     def contains(self, u, z):
         u, z = np.atleast_1d(u)[:, None], np.atleast_1d(z)[:, None]
@@ -119,10 +133,10 @@ class Facade:
     def access(self, site, u):
         """Wie gut taugt die Stelle als Eingang? Freier Platz und Pflaster davor zählen."""
         steps = np.arange(1, 9)
-        spots = [self.point(u, s) for s in steps]
-        roof = np.array([site.at("roof", *p) for p in spots])
+        e, n = self.point(u, steps)
+        roof = site.at("roof", e, n)
         free = int(np.argmax(np.isfinite(roof))) if np.isfinite(roof).any() else len(steps)
-        green = np.array([site.at("green", *p) for p in spots[:5]])
+        green = site.at("green", e[:5], n[:5])
         return free / len(steps) + 1.3 * float((green < 0.05).mean())
 
 
@@ -145,16 +159,19 @@ def facades_of(walls):
             planes.append((normal, offset, [rings]))
     for normal, offset, members in planes:
         right = np.array([-normal[1], normal[0]])
-        flat = sorted(([np.column_stack([r[:, :2] @ right, r[:, 2]]) for r in rings] for rings in members),
-                      key=lambda p: p[0][:, 0].min())
+        flat = []
+        for rings in members:
+            poly = [np.column_stack([r[:, :2] @ right, r[:, 2]]) for r in rings]
+            flat.append((poly, np.polyfit(poly[0][:, 0], rings[0][:, :2] @ normal - offset, 1) if np.ptp(poly[0][:, 0]) > 0.3 else (0.0, 0.0)))
+        flat.sort(key=lambda p: p[0][0][:, 0].min())
         run, end = [], None
-        for poly in flat:
+        for poly, depth in flat:
             if run and poly[0][:, 0].min() > end + 0.15:
-                yield Facade(normal, offset, run)
+                yield Facade(normal, offset, *zip(*run))
                 run, end = [], None
-            run.append(poly)
+            run.append((poly, depth))
             end = poly[0][:, 0].max() if end is None else max(end, poly[0][:, 0].max())
-        yield Facade(normal, offset, run)
+        yield Facade(normal, offset, *zip(*run))
 
 
 def eave_of(facades):
@@ -282,6 +299,6 @@ def build_facades(houses, site):
     rows = []
     for index, house in enumerate(houses):
         for f, art, u, z, w, h, color in openings(house, index, site):
-            e, n = f.point(u)
+            e, n = f.point(u, f.bulge(u, w))
             rows.append([e, n, z + h / 2, np.arctan2(f.normal[0], -f.normal[1]), w, h, art, *color])
     return np.array(rows, float).reshape(-1, 10)
