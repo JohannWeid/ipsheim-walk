@@ -14,7 +14,8 @@ from lxml import etree
 from PIL import Image
 
 from common import OUT, RAW, load_config, products
-from facades import build_facades, kind_of
+from facades import Site, build_facades, kind_of
+from streets import build_streets, split_address
 from trees import RES, find_trees, greenness, mosaic
 
 Image.MAX_IMAGE_PIXELS = None
@@ -219,7 +220,7 @@ def build_buildings(bbox, names, origin, terrain):
             every = [r[0] for polys in surfaces.values() for r in polys]
             function = el.findtext("{*}function")
             bridge = function == BRIDGE
-            has_address = el.find(".//{*}ThoroughfareName") is not None
+            address = el.findtext(".//{*}ThoroughfareName")
             el.clear()
             if not every:
                 continue
@@ -250,7 +251,8 @@ def build_buildings(bbox, names, origin, terrain):
             if surfaces["GroundSurface"] and solid:
                 ground = max((rings[0] for rings in surfaces["GroundSurface"]), key=ring_area)
                 area = ring_area(ground)
-                houses.append({"kind": kind_of(function, has_address, area), "area": area, "walls": surfaces["WallSurface"], "ground": ground})
+                houses.append({"kind": kind_of(function, address is not None, area), "area": area, "address": split_address(address),
+                               "walls": surfaces["WallSurface"], "ground": ground})
             for rings in surfaces["GroundSurface"] if solid else []:
                 footprints.append([[round(float(p[0] - origin[0]), 2), round(float(origin[1] - p[1]), 2)] for p in rings[0]])
     for filename, parts, dtype in (("walls.bin", walls, "<f4"), ("wall_colors.bin", colors, "u1"), ("roofs.bin", roofs, "<f4")):
@@ -273,6 +275,20 @@ def write_points(name, points, origin):
     return len(points)
 
 
+def write_streets(streets, origin):
+    """streets.json: je Straße Name, Häuser [x, z], Beschriftungen [x, z, Winkel], Schilder [x, y, z, Drehung, Breite]."""
+    e, n, h = origin
+    data = [{
+        "name": street["name"],
+        "houses": [[round(p[0] - e, 1), round(n - p[1], 1)] for p in street["houses"]],
+        "labels": [[round(x - e, 1), round(n - y, 1), round(-angle, 3)] for x, y, angle in street["labels"]],
+        "signs": [[round(x - e, 3), round(z - h, 3), round(n - y, 3), round(turn, 4), round(width, 2)]
+                  for x, y, z, turn, width in street["signs"]],
+    } for street in streets]
+    (OUT / "streets.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    return len(data)
+
+
 def build(cfg):
     bbox = cfg["bbox"]
     names = {"dgm1": [], "dop20": [], "dom20": [], "lod2": []}
@@ -292,7 +308,9 @@ def build(cfg):
     # trees.bin: x, y, z, Höhe, Kronenradius, Rot, Grün, Blau
     tree_count = write_points("trees.bin", find_trees(bbox, terrain, outlines, tiles("dom20", names["dom20"]), rgb, green), origin)
     # facades.bin: x, y, z, Drehung, Breite, Höhe, Art, Rot, Grün, Blau
-    facade_count = write_points("facades.bin", build_facades(bbox, terrain, houses, roofs, green, RES), origin)
+    site = Site(bbox, terrain, roofs, (green, RES))
+    facade_count = write_points("facades.bin", build_facades(houses, site), origin)
+    street_count = write_streets(build_streets(houses, site), origin)
 
     meta = {
         "width": terrain.shape[1],
@@ -305,7 +323,8 @@ def build(cfg):
         "trees": tree_count,
     }
     (OUT / "meta.json").write_text(json.dumps(meta))
-    print(f"Fertig: {terrain.shape[1]} x {terrain.shape[0]} m, {count} Gebäude, {tree_count} Bäume, {facade_count} Fenster und Türen -> {OUT}")
+    print(f"Fertig: {terrain.shape[1]} x {terrain.shape[0]} m, {count} Gebäude, {tree_count} Bäume, {facade_count} Fenster und Türen, "
+          f"{street_count} Straßen -> {OUT}")
 
 
 if __name__ == "__main__":

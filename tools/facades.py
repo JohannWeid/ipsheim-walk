@@ -53,7 +53,7 @@ def roof_raster(bbox, roofs):
 
 
 class Site:
-    """Fragt Raster an beliebigen UTM-Punkten ab."""
+    """Fragt Raster an beliebigen UTM-Punkten ab. roofs: Dreiecke aller Dächer, green: (Raster, Zellen pro Meter)."""
 
     def __init__(self, bbox, terrain, roofs, green):
         self.bbox, self.layers = bbox, {"terrain": (terrain, 1), "roof": (roof_raster(bbox, roofs), ROOF_RES), "green": green}
@@ -274,12 +274,11 @@ def openings(house, index, site):
     return out
 
 
-def build_facades(bbox, terrain, houses, roofs, green, green_res):
+def build_facades(houses, site):
     """Je Öffnung: Ost, Nord, Höhe der Mitte, Drehung um die Hochachse, Breite, Höhe, Art, Rot, Grün, Blau.
 
-    houses: dicts mit kind, area, walls (Ringe je Wand), ground (Ring); roofs: Dreiecke aller Dächer.
+    houses: dicts mit kind, area, walls (Ringe je Wand), ground (Ring).
     """
-    site = Site(bbox, terrain, roofs, (green, green_res))
     rows = []
     for index, house in enumerate(houses):
         for f, art, u, z, w, h, color in openings(house, index, site):

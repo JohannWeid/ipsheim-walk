@@ -4,7 +4,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 const FIELDS = 10; // x, y, z (Mitte), Drehung, Breite, Höhe, Art, Rot, Grün, Blau
 const CHUNK = 250; // Meter
 
-function paint(width, height, draw) {
+export function paint(width, height, draw) {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;

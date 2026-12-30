@@ -31,12 +31,17 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Kein Spielinhalt au�
 - Überdachungen (51009_1610) sind offen gezeichnet und begehbar.
 - build.py sortiert Wand und Dach nach Neigung statt nach Bezeichnung und schließt Löcher: Bei einigen Gebäuden
   (z. B. Marktplatz 12) sind die LoD2-Daten fehlerhaft.
+- Straßennamen: tools/streets.py nimmt sie aus den Gebäudeadressen (streets.json). Straßenverläufe stehen nicht in
+  den Daten: Als Straße gilt die große zusammenhängende Pflasterfläche im Luftbild, schmale Wege fehlen darin.
+  Schilder hängen nur an Wänden mit Blick auf die eigene Straße, ihre Standorte sind erfunden.
+- web/map.js: Minikarte (Norden oben) mit aktueller Straße nach den nächsten Häusern, Taste M öffnet die ganze Karte.
+  web/streets.js: Schilder und Straßensuche.
 - --burg ist noch nicht mit echten Daten getestet.
 
 ## Nächste Schritte (nach Absprache)
 1. Fachwerk und echte Wandfarben (braucht Angaben oder eigene Fotos, steht nicht in den Geodaten)
 2. Markante Gebäude (Rathaus, Kirche, Burg) nach eigenen Fotos modellieren
-3. Minikarte, Straßennamen, Touch-Steuerung
+3. Touch-Steuerung
 
 ## Regeln
 - Die Quellenangabe in web/index.html bleibt sichtbar (CC BY 4.0).

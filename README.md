@@ -6,7 +6,8 @@ Gelände, Luftbild, Gebäude und Bäume stammen aus den offenen Geodaten der Bay
 ![Blick die Straße entlang zur Kirche St. Johannis](docs/screenshot.jpg)
 
 Lage, Form und Höhe der Gebäude und Bäume sind echt. Fenster, Türen, Tore, Läden und Wandfarben sind nach
-Regeln erfunden und zeigen nicht das wirkliche Aussehen der Häuser.
+Regeln erfunden und zeigen nicht das wirkliche Aussehen der Häuser. Die Straßennamen kommen aus den amtlichen
+Adressen, die Straßenschilder an den Häusern sind frei platziert.
 
 ## Starten
 
@@ -25,7 +26,7 @@ Linux/macOS: genauso, nur mit `.venv/bin/` statt `.venv\Scripts\`.
 
 Danach http://localhost:8000 öffnen.
 
-Steuerung: WASD = laufen, Shift = rennen, Maus = umsehen, Esc = Pause.
+Steuerung: WASD = laufen, Shift = rennen, Maus = umsehen, M = ganze Karte, Esc = Pause.
 
 ## Varianten
 
@@ -37,4 +38,4 @@ Steuerung: WASD = laufen, Shift = rennen, Maus = umsehen, Esc = Pause.
 
 Datenquelle: Bayerische Vermessungsverwaltung – [www.geodaten.bayern.de](https://www.geodaten.bayern.de)
 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de)), Daten verändert.
-Verwendet werden DGM1 (Gelände), DOP20 (Luftbild), LoD2 (Gebäude) und DOM20 (Oberfläche, daraus die Bäume). Das gilt auch für das Bild oben.
+Verwendet werden DGM1 (Gelände), DOP20 (Luftbild), LoD2 (Gebäude und Adressen) und DOM20 (Oberfläche, daraus die Bäume). Das gilt auch für das Bild oben.

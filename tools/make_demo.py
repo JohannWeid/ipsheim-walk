@@ -15,7 +15,7 @@ def surface(kind, pts):
             f"<gml:posList>{coords}</gml:posList></gml:LinearRing></gml:exterior></gml:Polygon></bldg:{kind}></bldg:boundedBy>")
 
 
-def house(e, n, h, w=10, d=8, wall=5, roof=3):
+def house(e, n, h, address, w=10, d=8, wall=5, roof=3):
     a, b, c, dd = (e, n), (e + w, n), (e + w, n + d), (e, n + d)
     low = lambda p: (p[0], p[1], h)
     top = lambda p: (p[0], p[1], h + wall)
@@ -27,6 +27,7 @@ def house(e, n, h, w=10, d=8, wall=5, roof=3):
              surface("WallSurface", [low(dd), low(a), top(a), r0, top(dd)]),
              surface("RoofSurface", [top(a), top(b), r1, r0]),
              surface("RoofSurface", [top(c), top(dd), r0, r1])]
+    parts.append(f"<bldg:address><core:Address><xal:ThoroughfareName>{address}</xal:ThoroughfareName></core:Address></bldg:address>")
     return "<core:cityObjectMember><bldg:Building>" + "".join(parts) + "</bldg:Building></core:cityObjectMember>"
 
 
@@ -45,6 +46,8 @@ def main():
         elif product == "dop20":
             img = np.full((5000, 5000, 3), (110, 140, 80), np.uint8)
             img[::250] = img[:, ::250] = (150, 150, 140)
+            top = (int(name[2:-4].split("_")[1]) * 1000 + 1000 - sn) * 5  # Straße zwischen den Hausreihen
+            img[max(top - 20, 0):max(top + 20, 0)] = (150, 150, 150)
             tifffile.imwrite(path, img, photometric="rgb", compression="deflate")
         elif product == "dom20":
             # Gelände plus eine Reihe halbkugelförmiger Bäume südlich der Häuser
@@ -62,9 +65,11 @@ def main():
                 for j in (-1, 1):
                     he, hn = se + i * 18, sn + j * 14 - 4
                     if e <= he < e + 2000 and n <= hn < n + 2000:
-                        houses.append(house(he, hn, float(height(he, hn))))
+                        name = "Testweg" if i < 0 else "Beispielstraße"
+                        houses.append(house(he, hn, float(height(he, hn)), f"{name} {2 * abs(i) + (j > 0)}"))
             path.write_text('<core:CityModel xmlns:core="http://www.opengis.net/citygml/1.0" '
                             'xmlns:bldg="http://www.opengis.net/citygml/building/1.0" '
+                            'xmlns:xal="urn:oasis:names:tc:ciq:xsdschema:xAL:2.0" '
                             'xmlns:gml="http://www.opengis.net/gml">' + "".join(houses) + "</core:CityModel>",
                             encoding="utf-8")
     build.build(cfg)

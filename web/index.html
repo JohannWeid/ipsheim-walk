@@ -8,6 +8,11 @@
   body { margin:0; overflow:hidden; font:16px system-ui,sans-serif; }
   #overlay { position:fixed; inset:0; display:grid; place-items:center; background:#0008; color:#fff; text-align:center; cursor:pointer; }
   #credit { position:fixed; right:6px; bottom:4px; font-size:11px; color:#fff; text-shadow:0 0 3px #000; }
+  #map { position:fixed; right:10px; top:10px; border-radius:8px; overflow:hidden; background:#fff; box-shadow:0 1px 6px #0006; }
+  #map[hidden], #bigmap[hidden] { display:none; }
+  #map canvas { display:block; }
+  #street { padding:4px 8px; text-align:center; font-size:14px; font-weight:600; color:#1c2733; }
+  #bigmap { position:fixed; left:50%; top:16px; transform:translateX(-50%); border-radius:8px; box-shadow:0 2px 14px #0008; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -17,6 +22,8 @@
 </script>
 </head>
 <body>
+<div id="map" hidden><canvas></canvas><div id="street"></div></div>
+<canvas id="bigmap" hidden></canvas>
 <div id="overlay">Lade Ipsheim …</div>
 <div id="credit">Datenquelle: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (CC BY 4.0), Daten verändert</div>
 <script type="module" src="main.js"></script>

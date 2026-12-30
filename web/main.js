@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { PointerLockControls } from "three/addons/controls/PointerLockControls.js";
 import { addFacades } from "./facades.js";
+import { createMap } from "./map.js";
+import { addSigns } from "./streets.js";
 import { addTrees } from "./trees.js";
 
 const EYE = 1.7, RADIUS = 0.35, WALK = 1.6 * 2, RUN = 9;
@@ -14,9 +16,10 @@ async function load(name, type) {
 
 async function main() {
   const meta = await load("meta.json", "json");
-  const [terrainBuf, wallBuf, colorBuf, roofBuf, footprints, decks, treeBuf, facadeBuf, groundTex] = await Promise.all([
+  const [terrainBuf, wallBuf, colorBuf, roofBuf, footprints, decks, streets, treeBuf, facadeBuf, groundTex] = await Promise.all([
     load("terrain.bin"), load("walls.bin"), load("wall_colors.bin"), load("roofs.bin"),
-    load("footprints.json", "json"), load("decks.json", "json"), load("trees.bin"), load("facades.bin"),
+    load("footprints.json", "json"), load("decks.json", "json"), load("streets.json", "json"),
+    load("trees.bin"), load("facades.bin"),
     new THREE.TextureLoader().loadAsync("data/ground.jpg"),
   ]);
   const heights = new Float32Array(terrainBuf);
@@ -86,6 +89,7 @@ async function main() {
   mesh(roofBuf, new THREE.MeshLambertMaterial({ map: groundTex, side: THREE.DoubleSide }),
     (g, pos) => g.setAttribute("uv", planarUV(pos)));
   addFacades(scene, new Float32Array(facadeBuf));
+  addSigns(scene, streets);
   const trunks = addTrees(scene, new Float32Array(treeBuf));
 
   // Kollision: Gebäudegrundrisse in einem groben Gitter
@@ -140,8 +144,10 @@ async function main() {
   camera.position.set(start[0], heightAt(...start) + EYE, start[1]);
   camera.rotation.set(0, Math.PI / 2, 0, "YXZ");
 
+  const updateMap = createMap({ image: groundTex.image, extent: meta.extent, footprints, streets });
+
   const controls = new PointerLockControls(camera, renderer.domElement);
-  overlay.innerHTML = "<div><h1>Ipsheim zu Fuß</h1>Klicken zum Starten<br>WASD = laufen, Shift = rennen, Maus = umsehen, Esc = Pause</div>";
+  overlay.innerHTML = "<div><h1>Ipsheim zu Fuß</h1>Klicken zum Starten<br>WASD = laufen, Shift = rennen, Maus = umsehen, M = Karte, Esc = Pause</div>";
   overlay.onclick = () => controls.lock();
   controls.addEventListener("lock", () => (overlay.style.display = "none"));
   controls.addEventListener("unlock", () => (overlay.style.display = "grid"));
@@ -168,6 +174,7 @@ async function main() {
       if (!blocked(p.x, p.z + dz)) p.z += dz;
       p.y = heightAt(p.x, p.z) + EYE;
     }
+    updateMap(camera.position.x, camera.position.z, camera.rotation.y);
     renderer.render(scene, camera);
   });
 }
