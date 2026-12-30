@@ -31,7 +31,10 @@ Linux/macOS: genauso, nur mit `.venv/bin/` statt `.venv\Scripts\`.
 
 Danach http://localhost:8000 öffnen.
 
-Steuerung: WASD = laufen, Shift = rennen, Maus = umsehen, M = ganze Karte, Esc = Pause.
+Steuerung am Rechner: WASD = laufen, Shift = rennen, Maus = umsehen, M = ganze Karte, Esc = Pause.
+
+Steuerung am Handy oder Tablet: links ziehen = laufen, über den Rand hinaus = rennen, rechts wischen = umsehen,
+Karte antippen = ganze Karte. Zum Ausprobieren im selben WLAN `http://<IP-Adresse des Rechners>:8000` öffnen.
 
 ## Varianten
 

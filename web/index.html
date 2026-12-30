@@ -2,25 +2,35 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ipsheim zu Fuß</title>
 <style>
-  body { margin:0; overflow:hidden; font:16px "Trebuchet MS",system-ui,sans-serif; background:#f3e2c6; color:#4a3a34; }
+  /* keine Browser-Gesten: kein Zoomen, Scrollen oder Markieren beim Spielen */
+  html { touch-action:none; overscroll-behavior:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
+  body { position:fixed; inset:0; margin:0; overflow:hidden; font:16px "Trebuchet MS",system-ui,sans-serif; background:#f3e2c6; color:#4a3a34; }
   canvas { display:block; }
   /* leichte Vignette über dem Bild, kostet keine Rechenzeit im Shader */
   #vignette { position:fixed; inset:0; pointer-events:none; background:radial-gradient(ellipse at center,transparent 62%,#4a2f4a44 100%); }
   #overlay { position:fixed; inset:0; display:grid; place-items:center; background:#4a2f4a55; color:#fffaf0; text-align:center; cursor:pointer; }
-  .card { padding:26px 40px; border-radius:22px; background:#fff6e4; color:#4a3a34; box-shadow:0 6px 0 #d9b98c,0 14px 34px #4a2f4a66; }
-  .card h1 { margin:0 0 6px; font-size:38px; color:#c65a3e; }
+  .card { box-sizing:border-box; max-width:calc(100vw - 32px); padding:26px min(40px,6vw); border-radius:22px; background:#fff6e4; color:#4a3a34; box-shadow:0 6px 0 #d9b98c,0 14px 34px #4a2f4a66; }
+  .card h1 { margin:0 0 6px; font-size:min(38px,9vw); color:#c65a3e; }
   .card p { margin:6px 0; }
   .keys { font-size:14px; line-height:2.1; }
   kbd { display:inline-block; margin:0 2px; padding:1px 8px; border-radius:6px; background:#fff; box-shadow:0 2px 0 #d9b98c; font:600 13px "Trebuchet MS",sans-serif; line-height:1.5; }
-  #credit { position:fixed; right:8px; bottom:5px; font-size:11px; color:#fff; text-shadow:0 0 3px #000,0 0 3px #000; }
-  #map { position:fixed; right:14px; top:14px; border-radius:16px; overflow:hidden; background:#fff6e4; border:4px solid #fff6e4; box-shadow:0 4px 0 #d9b98c,0 8px 18px #4a2f4a55; }
-  #map[hidden], #bigmap[hidden] { display:none; }
+  #credit { position:fixed; left:8px; right:calc(8px + env(safe-area-inset-right)); bottom:5px; text-align:right; pointer-events:none; font-size:11px; color:#fff; text-shadow:0 0 3px #000,0 0 3px #000; }
+  #map { position:fixed; right:calc(14px + env(safe-area-inset-right)); top:calc(14px + env(safe-area-inset-top)); cursor:pointer; border-radius:16px; overflow:hidden; background:#fff6e4; border:4px solid #fff6e4; box-shadow:0 4px 0 #d9b98c,0 8px 18px #4a2f4a55; }
+  #map[hidden], #bigmap[hidden], #touch[hidden] { display:none; }
   #map canvas { border-radius:12px; }
   #street { padding:5px 8px 3px; text-align:center; font-size:14px; font-weight:700; }
   #bigmap { position:fixed; left:50%; top:16px; transform:translateX(-50%); border-radius:16px; border:5px solid #fff6e4; box-sizing:content-box; box-shadow:0 5px 0 #d9b98c,0 12px 30px #4a2f4a77; }
+  #touch { position:fixed; inset:0; }
+  #pause { position:absolute; left:calc(14px + env(safe-area-inset-left)); top:calc(14px + env(safe-area-inset-top)); width:48px; height:48px; padding:0; border:0; border-radius:14px; background:#fff6e4; box-shadow:0 4px 0 #d9b98c,0 8px 18px #4a2f4a55; }
+  #pause::before { content:""; display:block; width:6px; height:18px; margin:auto; border:solid #c65a3e; border-width:0 6px; }
+  /* Ruheplatz unten links, beim Berühren springt der Stick unter den Daumen */
+  #stick { position:absolute; left:calc(88px + env(safe-area-inset-left)); top:calc(100% - 112px - env(safe-area-inset-bottom)); width:112px; height:112px; margin:-56px 0 0 -56px; box-sizing:border-box; border:4px solid #fff6e4; border-radius:50%; background:#fff6e433; opacity:.55; pointer-events:none; }
+  #stick.held { opacity:.9; }
+  #stick.running { border-color:#e2553f; }
+  #knob { position:absolute; left:50%; top:50%; width:50px; height:50px; margin:-25px 0 0 -25px; border-radius:50%; background:#fff6e4; box-shadow:0 3px 0 #d9b98c; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -31,6 +41,7 @@
 </head>
 <body>
 <div id="vignette"></div>
+<div id="touch" hidden><button id="pause" aria-label="Pause"></button><div id="stick"><div id="knob"></div></div></div>
 <div id="map" hidden><canvas></canvas><div id="street"></div></div>
 <canvas id="bigmap" hidden></canvas>
 <div id="overlay">Lade Ipsheim …</div>

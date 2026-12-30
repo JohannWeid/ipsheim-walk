@@ -47,7 +47,10 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Kein Spielinhalt au�
   (z. B. Marktplatz 12) sind die LoD2-Daten fehlerhaft.
 - Straßennamen: tools/streets.py nimmt sie aus den Gebäudeadressen (streets.json).
   Schilder hängen nur an Wänden mit Blick auf die eigene Straße, ihre Standorte sind erfunden.
-- web/map.js: Minikarte (Norden oben, Bild aus map.jpg) mit aktueller Straße, Taste M öffnet die ganze Karte.
+- web/map.js: Minikarte (Norden oben, Bild aus map.jpg) mit aktueller Straße, Taste M oder Antippen öffnet die ganze Karte.
+- web/controls.js: Maus und Tastatur oder Touch (linke Hälfte Daumenstick, rechte Hälfte umsehen). Es zählt, womit das
+  Startbild angeklickt wird. Im Hochformat ist der Blickwinkel größer. Touch ist nur mit nachgestellten Gesten getestet,
+  noch nicht auf einem echten Handy.
 - Tempo: Ziel sind 60 Bilder/s auf Intel-UHD-Grafik. Wenige Zeichenaufträge sind wichtiger als wenige Dreiecke.
   main.js senkt bei Bedarf die Auflösung.
 - --burg ist noch nicht mit echten Daten getestet.
@@ -55,7 +58,6 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Kein Spielinhalt au�
 ## Nächste Schritte (nach Absprache)
 1. Fachwerk und echte Wandfarben (braucht Angaben oder eigene Fotos, steht nicht in den Geodaten)
 2. Markante Gebäude (Rathaus, Kirche, Burg) nach eigenen Fotos modellieren
-3. Touch-Steuerung
 
 ## Regeln
 - Die Quellenangabe in web/index.html bleibt sichtbar (CC BY 4.0).

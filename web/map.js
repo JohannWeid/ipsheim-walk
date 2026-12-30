@@ -3,7 +3,7 @@ import { streetFinder } from "./streets.js";
 const BASE = 1.5; // Pixel pro Meter im vorbereiteten Kartenbild
 const MINI = 0.9; // Bildschirmpixel pro Meter in der Minikarte
 
-/** Minikarte oben rechts (Norden oben) mit Straßenname, Taste M öffnet die ganze Karte. */
+/** Minikarte oben rechts (Norden oben) mit Straßenname, Taste M oder Antippen öffnet die ganze Karte. */
 export function createMap({ image, extent: [minX, minZ, maxX, maxZ], streets }) {
   const panel = document.getElementById("map"), caption = document.getElementById("street");
   const mini = panel.querySelector("canvas"), big = document.getElementById("bigmap");
@@ -72,7 +72,7 @@ export function createMap({ image, extent: [minX, minZ, maxX, maxZ], streets }) 
   let last = [], drawn = 0;
   function layout() {
     const ratio = Math.min(devicePixelRatio, 2);
-    const side = Math.round(Math.min(210, innerWidth * 0.36));
+    const side = Math.round(Math.min(210, innerWidth * 0.36, innerHeight * 0.36));
     mini.style.width = mini.style.height = `${side}px`;
     mini.width = mini.height = Math.round(side * ratio);
     if (open) {
@@ -93,13 +93,16 @@ export function createMap({ image, extent: [minX, minZ, maxX, maxZ], streets }) 
     last = [];
   }
   addEventListener("resize", layout);
-  addEventListener("keydown", (e) => {
-    if (e.code !== "KeyM" || e.repeat) return;
+  function toggle() {
     open = !open;
     big.hidden = !open;
     panel.hidden = open;
     layout();
+  }
+  addEventListener("keydown", (e) => {
+    if (e.code === "KeyM" && !e.repeat) toggle();
   });
+  panel.onclick = big.onclick = toggle;
   layout();
   panel.hidden = false;
 

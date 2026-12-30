@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { PointerLockControls } from "three/addons/controls/PointerLockControls.js";
 import { addBuildings, addSmoke } from "./buildings.js";
+import { createControls } from "./controls.js";
 import { addFacades } from "./facades.js";
 import { addGrass } from "./grass.js";
 import { addBackdrop, addGround, loadImage, readChannels } from "./ground.js";
@@ -10,7 +10,7 @@ import { addSigns } from "./streets.js";
 import { Culling, addAtmosphere, time } from "./style.js";
 import { addTrees } from "./trees.js";
 
-const EYE = 1.7, RADIUS = 0.35, WALK = 1.6 * 2, RUN = 9, CURB = 0.11;
+const EYE = 1.7, RADIUS = 0.35, CURB = 0.11;
 const overlay = document.getElementById("overlay");
 
 async function load(name) {
@@ -36,7 +36,8 @@ async function main() {
   const { columns, rows, x0, z0, extent } = meta, [minX, minZ, maxX, maxZ] = extent;
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-  let ratio = Math.min(devicePixelRatio, 1.25);
+  // Handys haben wenige, aber feine Bildpunkte: dort schärfer zeichnen, die Rechenlast bleibt gleich
+  let ratio = Math.min(devicePixelRatio, Math.max(1.25, Math.min(2, Math.sqrt(1.44e6 / (innerWidth * innerHeight)))));
   renderer.setPixelRatio(ratio);
   renderer.setSize(innerWidth, innerHeight);
   document.body.appendChild(renderer.domElement);
@@ -101,7 +102,16 @@ async function main() {
     return Math.max(h, deck.get(Math.floor(z - minZ) * wide + Math.floor(x - minX)) ?? -Infinity);
   }
 
-  const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, 0.1, 3600);
+  const camera = new THREE.PerspectiveCamera(68, 1, 0.1, 3600);
+  function fit() {
+    camera.aspect = innerWidth / innerHeight;
+    // im Hochformat mehr Höhe zeigen, sonst sieht man seitlich nur einen schmalen Streifen
+    camera.fov = Math.max(68, Math.min(92, THREE.MathUtils.radToDeg(2 * Math.atan(0.47 / camera.aspect))));
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  }
+  fit();
+  addEventListener("resize", fit);
   // freien Startpunkt in der Nähe suchen
   let start = [0, 0];
   for (let r = 0; r < 200 && blocked(...start); r++) start = [Math.cos(r) * r * 0.5, Math.sin(r) * r * 0.5];
@@ -110,30 +120,16 @@ async function main() {
 
   const updateMap = createMap({ image: mapImage.image, extent, streets });
 
-  const controls = new PointerLockControls(camera, renderer.domElement);
-  overlay.innerHTML = `<div class="card"><h1>Ipsheim zu Fuß</h1><p>Klicken zum Loslaufen</p>
-    <p class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> laufen <kbd>Shift</kbd> rennen<br><kbd>Maus</kbd> umsehen <kbd>M</kbd> Karte <kbd>Esc</kbd> Pause</p></div>`;
-  overlay.onclick = () => controls.lock();
-  controls.addEventListener("lock", () => (overlay.style.display = "none"));
-  controls.addEventListener("unlock", () => (overlay.style.display = "grid"));
-  const keys = new Set();
-  addEventListener("keydown", (e) => keys.add(e.code));
-  addEventListener("keyup", (e) => keys.delete(e.code));
-  addEventListener("blur", () => keys.clear());
-  addEventListener("resize", () => {
-    camera.aspect = innerWidth / innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(innerWidth, innerHeight);
-  });
+  const readControls = createControls(camera, renderer.domElement, overlay);
 
   // Auf langsamen Grafikkarten die Auflösung schrittweise senken
-  let slow = 0, frames = 0;
+  let slow = 0, frames = -180; // das Ruckeln nach dem Laden zählt nicht
   function adapt(dt) {
-    slow += dt;
-    if (++frames < 90) return;
+    if (++frames > 0) slow += dt;
+    if (frames < 90) return;
     const mean = slow / frames;
     slow = frames = 0;
-    if (mean > 1 / 45 && ratio > 0.8 && document.hasFocus()) renderer.setPixelRatio((ratio = Math.max(0.8, ratio - 0.15)));
+    if (mean > 1 / 45 && ratio > 0.8 && document.hasFocus()) renderer.setPixelRatio((ratio = Math.max(0.8, ratio * 0.87)));
   }
 
   scene.updateMatrixWorld(true);
@@ -143,11 +139,10 @@ async function main() {
     const raw = clock.getDelta(), dt = Math.min(raw, 0.05), p = camera.position;
     time.value += dt;
     if (raw < 0.25) adapt(raw);
-    const f = keys.has("KeyW") - keys.has("KeyS"), s = keys.has("KeyD") - keys.has("KeyA");
-    if (controls.isLocked && (f || s)) {
+    const { forward, side, speed } = readControls();
+    if (speed) {
       camera.getWorldDirection(dir).setY(0).normalize();
-      const speed = (keys.has("ShiftLeft") ? RUN : WALK) * dt / Math.hypot(f, s);
-      const dx = (dir.x * f - dir.z * s) * speed, dz = (dir.z * f + dir.x * s) * speed;
+      const dx = (dir.x * forward - dir.z * side) * speed * dt, dz = (dir.z * forward + dir.x * side) * speed * dt;
       if (!blocked(p.x + dx, p.z)) p.x += dx;
       if (!blocked(p.x, p.z + dz)) p.z += dz;
       p.y += (heightAt(p.x, p.z) + EYE - p.y) * (1 - Math.exp(-dt * 16)); // Bordsteine weich nehmen
