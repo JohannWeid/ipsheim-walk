@@ -1,0 +1,6 @@
+numpy
+pillow
+tifffile
+imagecodecs
+lxml
+mapbox_earcut
