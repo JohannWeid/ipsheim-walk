@@ -19,7 +19,7 @@
   kbd { display:inline-block; margin:0 2px; padding:1px 8px; border-radius:6px; background:#fff; box-shadow:0 2px 0 #d9b98c; font:600 13px "Trebuchet MS",sans-serif; line-height:1.5; }
   #credit { position:fixed; left:8px; right:calc(8px + env(safe-area-inset-right)); bottom:5px; text-align:right; pointer-events:none; font-size:11px; color:#fff; text-shadow:0 0 3px #000,0 0 3px #000; }
   #map { position:fixed; right:calc(14px + env(safe-area-inset-right)); top:calc(14px + env(safe-area-inset-top)); cursor:pointer; border-radius:16px; overflow:hidden; background:#fff6e4; border:4px solid #fff6e4; box-shadow:0 4px 0 #d9b98c,0 8px 18px #4a2f4a55; }
-  #map[hidden], #bigmap[hidden], #touch[hidden] { display:none; }
+  #map[hidden], #bigmap[hidden], #touch[hidden], #action[hidden] { display:none; }
   #map canvas { border-radius:12px; }
   #street { padding:5px 8px 3px; text-align:center; font-size:14px; font-weight:700; }
   #bigmap { position:fixed; left:50%; top:16px; transform:translateX(-50%); border-radius:16px; border:5px solid #fff6e4; box-sizing:content-box; box-shadow:0 5px 0 #d9b98c,0 12px 30px #4a2f4a77; }
@@ -31,6 +31,9 @@
   #stick.held { opacity:.9; }
   #stick.running { border-color:#e2553f; }
   #knob { position:absolute; left:50%; top:50%; width:50px; height:50px; margin:-25px 0 0 -25px; border-radius:50%; background:#fff6e4; box-shadow:0 3px 0 #d9b98c; }
+  /* Hinweis zum Ein- und Aussteigen, auf dem Touchscreen ein Knopf für den rechten Daumen */
+  #action { position:fixed; left:50%; bottom:14%; transform:translateX(-50%); padding:9px 18px; border:0; border-radius:14px; background:#fff6e4; color:#4a3a34; font:700 16px "Trebuchet MS",system-ui,sans-serif; box-shadow:0 4px 0 #d9b98c,0 8px 18px #4a2f4a55; pointer-events:none; }
+  #action.thumb { left:auto; right:calc(22px + env(safe-area-inset-right)); bottom:calc(74px + env(safe-area-inset-bottom)); transform:none; padding:18px 22px; pointer-events:auto; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -44,6 +47,7 @@
 <div id="touch" hidden><button id="pause" aria-label="Pause"></button><div id="stick"><div id="knob"></div></div></div>
 <div id="map" hidden><canvas></canvas><div id="street"></div></div>
 <canvas id="bigmap" hidden></canvas>
+<button id="action" hidden></button>
 <div id="overlay">Lade Ipsheim …</div>
 <div id="credit">Datenquelle: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (CC BY 4.0), Daten verändert</div>
 <script type="module" src="main.js"></script>

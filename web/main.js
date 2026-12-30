@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { addBuildings, addSmoke } from "./buildings.js";
+import { addCars } from "./cars.js";
 import { createControls } from "./controls.js";
 import { addFacades } from "./facades.js";
 import { addGrass } from "./grass.js";
@@ -71,24 +72,31 @@ async function main() {
       for (let j = Math.floor((Math.min(...zs) - 1) / CELL); j <= Math.floor((Math.max(...zs) + 1) / CELL); j++) put(houses, i, j, poly);
   }
   for (const post of posts) put(rounds, Math.floor(post[0] / CELL), Math.floor(post[1] / CELL), post);
-  function blocked(x, z) {
-    if (x < minX + 1 || x > maxX - 1 || z < minZ + 1 || z > maxZ - 1) return true;
+  /** Abstand zur nächsten Hauswand, drinnen negativ. Weiter als einen Meter weg reicht "weit genug". */
+  function wallGap(x, z) {
+    let gap = Infinity;
     for (const poly of houses.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`) ?? []) {
-      let inside = false;
+      let inside = false, near = Infinity;
       for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
         const [ax, az] = poly[i], [bx, bz] = poly[j];
         if ((az > z) !== (bz > z) && x < ((bx - ax) * (z - az)) / (bz - az) + ax) inside = !inside;
         const dx = bx - ax, dz = bz - az;
         const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
-        if (Math.hypot(x - ax - t * dx, z - az - t * dz) < RADIUS) return true;
+        near = Math.min(near, Math.hypot(x - ax - t * dx, z - az - t * dz));
       }
-      if (inside) return true;
+      gap = Math.min(gap, inside ? -near : near);
     }
-    for (let i = Math.floor((x - 2) / CELL); i <= Math.floor((x + 2) / CELL); i++)
-      for (let j = Math.floor((z - 2) / CELL); j <= Math.floor((z + 2) / CELL); j++)
-        for (const [px, pz, r] of rounds.get(`${i},${j}`) ?? []) if (Math.hypot(x - px, z - pz) < r + RADIUS) return true;
-    return false;
+    return gap;
   }
+  /** Freier Abstand zu allem, was im Weg steht: Rand, Häuser, Stämme, Zäune, Autos. */
+  function gap(x, z) {
+    let best = Math.min(x - minX - 1, maxX - 1 - x, z - minZ - 1, maxZ - 1 - z, wallGap(x, z), cars.gap(x, z));
+    for (let i = Math.floor((x - 3) / CELL); i <= Math.floor((x + 3) / CELL); i++)
+      for (let j = Math.floor((z - 3) / CELL); j <= Math.floor((z + 3) / CELL); j++)
+        for (const [px, pz, r] of rounds.get(`${i},${j}`) ?? []) best = Math.min(best, Math.hypot(x - px, z - pz) - r);
+    return best;
+  }
+  const blocked = (x, z) => gap(x, z) < RADIUS;
 
   // Lauffläche: dieselben Dreiecke wie das gezeichnete Gelände, dazu Gehsteige und Brücken
   const [walkField] = readChannels(a.image, [1]), deck = new Map(decks), wide = maxX - minX;
@@ -112,6 +120,8 @@ async function main() {
   }
   fit();
   addEventListener("resize", fit);
+  const cars = addCars(scene, things.cars, { camera, gap, wallGap, heightAt, changed: () => (renderer.shadowMap.needsUpdate = true) });
+
   // freien Startpunkt in der Nähe suchen
   let start = [0, 0];
   for (let r = 0; r < 200 && blocked(...start); r++) start = [Math.cos(r) * r * 0.5, Math.sin(r) * r * 0.5];
@@ -120,7 +130,7 @@ async function main() {
 
   const updateMap = createMap({ image: mapImage.image, extent, streets });
 
-  const readControls = createControls(camera, renderer.domElement, overlay);
+  const controls = createControls(camera, renderer.domElement, overlay);
 
   // Auf langsamen Grafikkarten die Auflösung schrittweise senken
   let slow = 0, frames = -180; // das Ruckeln nach dem Laden zählt nicht
@@ -135,22 +145,36 @@ async function main() {
   scene.updateMatrixWorld(true);
   scene.matrixWorldAutoUpdate = false; // außer Himmel und Sonne bewegt sich nichts, das spart je Bild Tausende Rechnungen
   const clock = new THREE.Clock(), dir = new THREE.Vector3();
+  function walk(dt) {
+    const { forward, side, speed } = controls.walk(), p = camera.position;
+    if (!speed) return;
+    camera.getWorldDirection(dir).setY(0).normalize();
+    const dx = (dir.x * forward - dir.z * side) * speed * dt, dz = (dir.z * forward + dir.x * side) * speed * dt;
+    if (!blocked(p.x + dx, p.z)) p.x += dx;
+    if (!blocked(p.x, p.z + dz)) p.z += dz;
+    p.y += (heightAt(p.x, p.z) + EYE - p.y) * (1 - Math.exp(-dt * 16)); // Bordsteine weich nehmen
+  }
   renderer.setAnimationLoop(() => {
     const raw = clock.getDelta(), dt = Math.min(raw, 0.05), p = camera.position;
     time.value += dt;
     if (raw < 0.25) adapt(raw);
-    const { forward, side, speed } = readControls();
-    if (speed) {
-      camera.getWorldDirection(dir).setY(0).normalize();
-      const dx = (dir.x * forward - dir.z * side) * speed * dt, dz = (dir.z * forward + dir.x * side) * speed * dt;
-      if (!blocked(p.x + dx, p.z)) p.x += dx;
-      if (!blocked(p.x, p.z + dz)) p.z += dz;
-      p.y += (heightAt(p.x, p.z) + EYE - p.y) * (1 - Math.exp(-dt * 16)); // Bordsteine weich nehmen
-    }
+    const action = controls.pressed(), near = !cars.driving && cars.near(p.x, p.z);
+    if (cars.driving && controls.active()) {
+      cars.drive(dt, controls.drive());
+      const spot = action && cars.slow && cars.leave();
+      if (spot) {
+        p.set(spot.x, heightAt(spot.x, spot.z) + EYE, spot.z);
+        camera.rotation.set(0, spot.yaw, 0);
+      }
+    } else if (action && near) cars.enter(near);
+    else if (!cars.driving) walk(dt);
+    controls.offer(cars.driving ? cars.slow && "Aussteigen" : near && "Einsteigen");
+
     culling.update(p.x, p.z);
     for (const swarm of swarms) swarm.update(p.x, p.z);
     moveSky(p);
-    updateMap(p.x, p.z, camera.rotation.y);
+    const { x, z, yaw } = cars.driving ?? { x: p.x, z: p.z, yaw: camera.rotation.y - Math.PI };
+    updateMap(x, z, yaw + Math.PI);
     renderer.render(scene, camera);
   });
 }

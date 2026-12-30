@@ -105,7 +105,7 @@ const MODELS = {
     .bloom([-0.38, 0.68, 0], 0.3, 7, 31).bloom([0.05, 0.74, 0.04], 0.34, 8, 32).bloom([0.44, 0.67, -0.02], 0.28, 6, 33) },
   pot: { range: 70, tints: [0xe2503f, 0xf08aa0, 0xffd15c, 0xfff0d8, 0xb487d8], make: () => new Model()
     .rod(0.13, 0.3, [0, 0.15, 0], 0xc8714e, { top: 0.19, sides: 8 }).rod(0.21, 0.06, [0, 0.31, 0], 0xd8825c, { sides: 8 }).bloom([0, 0.46, 0], 0.24, 7, 41) },
-  car: { range: 200, tints: [0xd9574a, 0x5b8fb8, 0xf2e6cf, 0xe8b04f, 0x7fae96, 0x8a8f9c, 0xf6f2ea, 0x4d6a8a], solid: [[0, 1.2, 0.95], [0, 0, 0.95], [0, -1.2, 0.95]], shadow: true, make: () => {
+  car: { range: 200, tints: [0xd9574a, 0x5b8fb8, 0xf2e6cf, 0xe8b04f, 0x7fae96, 0x8a8f9c, 0xf6f2ea, 0x4d6a8a], shadow: true, make: (rolling = true) => {
     const m = new Model().add(hull([1.66, 3.9], [1.6, 3.7], 0.5), 0xffffff, { at: [0, 0.58, 0], own: true, shade: 0.18 })
       .add(hull([1.56, 2.35], [1.28, 1.55], 0.56, -0.08), 0x5d7f96, { at: [0, 1.1, -0.2] }) // Scheiben
       .add(hull([1.3, 1.6], [1.18, 1.4], 0.09), 0xffffff, { at: [0, 1.42, -0.28], own: true })
@@ -113,8 +113,7 @@ const MODELS = {
     for (const x of [-0.6, 0.6]) {
       m.box([0.3, 0.16, 0.06], [x, 0.68, 1.9], 0xfff2c4).box([0.24, 0.16, 0.06], [x, 0.68, -1.9], 0xd9463e);
       m.box([0.06, 0.52, 0.08], [x * 1.13, 1.12, -0.32], 0xffffff, { own: true, turn: [0, 0, x > 0 ? 0.24 : -0.24] });
-      wheel(m, x * 1.25, 1.2);
-      wheel(m, x * 1.25, -1.2);
+      if (rolling) wheel(wheel(m, x * 1.25, 1.2), x * 1.25, -1.2);
     }
     return m;
   } },
@@ -244,9 +243,12 @@ function addTownSigns(scene, rows) {
   }
 }
 
-/** Stellt alle Kleinteile auf. Liefert Hindernisse [x, z, Radius] und die Schwärme, die dem Spieler folgen. */
+/** Karosserie und einzelnes Rad (Mitte im Ursprung) für den fahrenden Wagen. */
+export const carParts = () => ({ body: MODELS.car.make(false).build(), wheel: wheel(new Model(), 0, 0).build().translate(0, -0.31, 0) });
+
+/** Stellt alle Kleinteile auf. Liefert Hindernisse [x, z, Radius], die Schwärme, die dem Spieler folgen, und die Autos. */
 export function addProps(scene, data) {
-  const solids = [], signs = [], swarms = {}, m = new THREE.Matrix4(), lean = new THREE.Matrix4(), size = new THREE.Matrix4(), color = new THREE.Color();
+  const solids = [], signs = [], cars = [], swarms = {}, m = new THREE.Matrix4(), lean = new THREE.Matrix4(), size = new THREE.Matrix4(), color = new THREE.Color();
   for (let i = 0; i < data.length; i += FIELDS) {
     const row = data.subarray(i, i + FIELDS), [x, y, z, kind, angle, length, high, rise, tone] = row, name = KINDS[kind];
     const cos = Math.cos(angle), sin = Math.sin(angle);
@@ -269,12 +271,13 @@ export function addProps(scene, data) {
     m.multiply(size).setPosition(x, y, z);
     color.setHex(model.tints[Math.floor(tone * 0.9999 * model.tints.length)]);
     if (name === "bush") color.multiplyScalar(0.96 + ((tone * 37) % 1) * 0.18);
-    swarm.add(m, color);
+    const id = swarm.add(m, color);
+    if (name === "car") cars.push({ id, x, y, z, yaw: angle, color: color.clone() });
     const spots = model.solid === "line" ? Array.from({ length: Math.ceil(length / 0.35) + 1 }, (_, k, n = Math.ceil(length / 0.35)) => [(k / n - 0.5) * length, 0, 0.12]) : model.solid ?? [];
     for (const [along, front, r] of spots) solids.push([x + along * cos + front * sin, z - along * sin + front * cos, r]);
   }
   addTownSigns(scene, signs);
-  return { solids, swarms: Object.values(swarms) };
+  return { solids, swarms: Object.values(swarms), cars: { swarm: swarms.car, list: cars } };
 }
 
 /** Schienen als ein Netz. */

@@ -1,7 +1,7 @@
 # Ipsheim zu Fuß
 
 Browserspiel: durch den Markt Ipsheim (Mittelfranken) laufen. Sprache mit dem Nutzer: Deutsch.
-Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Kein Spielinhalt außer Herumlaufen.
+Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Kein Spielinhalt außer Herumlaufen und Autofahren.
 
 ## Befehle
     python -m venv .venv && .venv/bin/pip install -r requirements.txt   # Windows: .venv\Scripts\pip
@@ -48,6 +48,10 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Kein Spielinhalt au�
 - Straßennamen: tools/streets.py nimmt sie aus den Gebäudeadressen (streets.json).
   Schilder hängen nur an Wänden mit Blick auf die eigene Straße, ihre Standorte sind erfunden.
 - web/map.js: Minikarte (Norden oben, Bild aus map.jpg) mit aktueller Straße, Taste M oder Antippen öffnet die ganze Karte.
+- Autos: web/cars.js. Alle geparkten sind fahrbar, first_car in props.py stellt eins neben den Startpunkt. Beim Einsteigen
+  wird die Instanz aus dem Swarm genommen und ein eigenes Netz gezeichnet, beim Aussteigen steht sie am neuen Platz.
+  Geparkte Autos sind Hindernisse über cars.gap, nicht über solids. Der fahrende Wagen hat statt Schattenkarte einen Fleck.
+  Kein Verkehr, keine Schäden, nach dem Neuladen steht alles wieder am alten Platz.
 - web/controls.js: Maus und Tastatur oder Touch (linke Hälfte Daumenstick, rechte Hälfte umsehen). Es zählt, womit das
   Startbild angeklickt wird. Im Hochformat ist der Blickwinkel größer. Touch ist nur mit nachgestellten Gesten getestet,
   noch nicht auf einem echten Handy.

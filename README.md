@@ -31,10 +31,13 @@ Linux/macOS: genauso, nur mit `.venv/bin/` statt `.venv\Scripts\`.
 
 Danach http://localhost:8000 öffnen.
 
-Steuerung am Rechner: WASD = laufen, Shift = rennen, Maus = umsehen, M = ganze Karte, Esc = Pause.
+Steuerung am Rechner: WASD = laufen, Shift = rennen, Maus = umsehen, E = ins Auto ein- und aussteigen, M = ganze Karte, Esc = Pause.
 
 Steuerung am Handy oder Tablet: links ziehen = laufen, über den Rand hinaus = rennen, rechts wischen = umsehen,
 Karte antippen = ganze Karte. Zum Ausprobieren im selben WLAN `http://<IP-Adresse des Rechners>:8000` öffnen.
+
+Autos: In jedes geparkte Auto kann man einsteigen, das erste steht gleich beim Startpunkt. Gefahren wird mit WASD
+oder dem linken Daumen (vor = Gas, zurück = bremsen und rückwärts). Aussteigen geht, sobald der Wagen langsam ist.
 
 ## Varianten
 

@@ -237,6 +237,21 @@ export class Swarm {
     this.cells.get(key).push(id);
     this.matrices.push(Float32Array.from(e));
     if (this.tinted) this.colors.push(color.toArray());
+    return id;
+  }
+  /** Nimmt ein Ding heraus, place stellt es woanders wieder hin. */
+  remove(id) {
+    const e = this.matrices[id], cell = this.cells.get(`${Math.floor(e[12] / 40)},${Math.floor(e[14] / 40)}`);
+    cell.splice(cell.indexOf(id), 1);
+    this.x = undefined; // beim nächsten update neu zusammenstellen
+  }
+  place(id, matrix) {
+    const e = this.matrices[id];
+    e.set(matrix.elements); // erst runden, dann die Zelle bestimmen, sonst findet remove sie an der Grenze nicht wieder
+    const key = `${Math.floor(e[12] / 40)},${Math.floor(e[14] / 40)}`;
+    if (!this.cells.has(key)) this.cells.set(key, []);
+    this.cells.get(key).push(id);
+    this.x = undefined;
   }
   allocate(size) {
     if (this.mesh) {

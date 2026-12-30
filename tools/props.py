@@ -314,6 +314,25 @@ def fountain(s):
             s.put("bench", *q, angle + np.pi, tone=0.2, claim=(2.0, 0.8))
 
 
+def first_car(s):
+    """Ein Auto gleich beim Startpunkt, damit man das Fahren sofort entdeckt."""
+    start, best = np.array(s.w["origin"][:2]), None
+    ways = [(p, w) for road in s.w["roads"] if road["kind"] == "road" for p, w in zip(road["points"], road["way"])]
+    if not ways:
+        return
+    points = cKDTree([p for p, _ in ways])
+    for de in np.arange(-20, 20, 1.0):
+        for dn in np.arange(-20, 20, 1.0):
+            p, away = start + (de, dn), np.hypot(de + 9, dn - 4)  # am liebsten schräg rechts vor dem Spieler
+            if abs(dn) < 3 or (best and away >= best[0]):
+                continue
+            angle = turn_front(ways[points.query(p)[1]][1])
+            if s.at("paved", *p) < 0 and s.free(*p, angle, 2.6, 5.4, road=0.6, walk=0.3, house=0.8, trunk=0.8):
+                best = (away, p, angle)
+    if best:
+        s.put("car", *best[1], best[2], tone=0.0, claim=(2.6, 5.4))
+
+
 def axis_of(ring):
     """Richtung der längsten Seite."""
     legs = np.roll(ring, -1, axis=0) - ring
@@ -524,6 +543,7 @@ def place_props(w, openings, out):
     origin = w["origin"]
     s.taken[s.fields["house"] < 0] = True
     fountain(s)
+    first_car(s)
     bushes(s)
     lines = places(s)
     doorsteps(s, openings)

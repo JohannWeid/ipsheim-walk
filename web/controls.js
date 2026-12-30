@@ -6,17 +6,23 @@ const STICK = 56; // Radius des Daumensticks in Bildpunkten
 const TURN = 0.0048; // Drehung je Bildpunkt beim Wischen
 
 const DESKTOP_HELP = `<p>Klicken zum Loslaufen</p>
-  <p class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> laufen <kbd>Shift</kbd> rennen<br><kbd>Maus</kbd> umsehen <kbd>M</kbd> Karte <kbd>Esc</kbd> Pause</p>`;
+  <p class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> laufen <kbd>Shift</kbd> rennen<br><kbd>Maus</kbd> umsehen <kbd>M</kbd> Karte <kbd>E</kbd> ins Auto <kbd>Esc</kbd> Pause</p>`;
 const TOUCH_HELP = `<p>Tippen zum Loslaufen</p>
-  <p class="keys"><kbd>Links ziehen</kbd> laufen, weiter: rennen<br><kbd>Rechts wischen</kbd> umsehen<br><kbd>Karte antippen</kbd> ganze Karte</p>`;
+  <p class="keys"><kbd>Links ziehen</kbd> laufen, weiter: rennen<br><kbd>Rechts wischen</kbd> umsehen<br><kbd>Karte antippen</kbd> ganze Karte<br>An Autos kannst du einsteigen.</p>`;
 
-/** Verbindet Startbild und Eingaben mit der Kamera. Liefert read(): {forward, side, speed} in Metern pro Sekunde. */
+/**
+ * Verbindet Startbild und Eingaben mit der Kamera. Liefert active() (nicht in Pause), walk() {forward, side, speed} in
+ * Metern pro Sekunde, drive() {gas, steer} von -1 bis 1, pressed() (E oder Knopf seit dem letzten Aufruf) und
+ * offer(Text) für den Hinweis unten im Bild.
+ */
 export function createControls(camera, canvas, overlay) {
   const layer = document.getElementById("touch"), stick = document.getElementById("stick"), knob = document.getElementById("knob");
   const mouse = new PointerLockControls(camera, canvas), keys = new Set();
   const push = { x: 0, y: 0 }; // Auslenkung des Sticks, 1 = Rand
   let walkId = null, lookId = null, centerX = 0, centerY = 0, lastX = 0, lastY = 0;
-  let touching = false, pointer = "mouse";
+  const button = document.getElementById("action");
+  let touching = false, pointer = "mouse", asked = false, offered = "";
+  const active = () => touching || mouse.isLocked;
 
   overlay.innerHTML = `<div class="card"><h1>Ipsheim zu Fuß</h1>${matchMedia("(pointer: coarse)").matches ? TOUCH_HELP : DESKTOP_HELP}</div>`;
 
@@ -30,6 +36,7 @@ export function createControls(camera, canvas, overlay) {
     release();
     touching = on;
     layer.hidden = !on;
+    button.classList.toggle("thumb", on);
     overlay.style.display = on ? "none" : "grid";
   }
 
@@ -50,7 +57,11 @@ export function createControls(camera, canvas, overlay) {
     if (touching && !document.fullscreenElement) setTouching(false); // Zurück-Geste
   });
 
-  addEventListener("keydown", (e) => keys.add(e.code));
+  button.onclick = () => (asked = true);
+  addEventListener("keydown", (e) => {
+    keys.add(e.code);
+    if (e.code === "KeyE" && !e.repeat) asked = true;
+  });
   addEventListener("keyup", (e) => keys.delete(e.code));
   addEventListener("blur", release);
   document.addEventListener("visibilitychange", release);
@@ -96,16 +107,35 @@ export function createControls(camera, canvas, overlay) {
   layer.addEventListener("pointercancel", lift);
   layer.addEventListener("contextmenu", (e) => e.preventDefault()); // langes Drücken
 
-  return function read() {
+  const axis = (plus, minus) => keys.has(plus) - keys.has(minus);
+  function walk() {
     const still = { forward: 0, side: 0, speed: 0 };
-    if (!touching && !mouse.isLocked) return still;
+    if (!active()) return still;
     const far = Math.hypot(push.x, push.y);
     if (far > 0.15) {
       // bis zum Rand gehen, darüber hinaus immer schneller bis zum Rennen
       const speed = WALK * Math.min(1, far / 0.8) + (RUN - WALK) * Math.max(0, Math.min(1, (far - 1.1) / 0.5));
       return { forward: -push.y / far, side: push.x / far, speed };
     }
-    const forward = keys.has("KeyW") - keys.has("KeyS"), side = keys.has("KeyD") - keys.has("KeyA"), length = Math.hypot(forward, side);
+    const forward = axis("KeyW", "KeyS"), side = axis("KeyD", "KeyA"), length = Math.hypot(forward, side);
     return length ? { forward: forward / length, side: side / length, speed: keys.has("ShiftLeft") ? RUN : WALK } : still;
-  };
+  }
+  function drive() {
+    // Totbereich in der Mitte, damit man mit dem Daumen auch geradeaus fahren kann
+    const ease = (v) => Math.sign(v) * Math.min(1, Math.max(0, Math.abs(v) - 0.18) / 0.72);
+    return walkId === null ? { gas: axis("KeyW", "KeyS"), steer: axis("KeyD", "KeyA") } : { gas: ease(-push.y), steer: ease(push.x) };
+  }
+  function pressed() {
+    const was = asked && active();
+    asked = false;
+    return was;
+  }
+  function offer(text) {
+    const next = active() && text ? text : "";
+    if (next === offered) return;
+    offered = next;
+    button.hidden = !next;
+    button.innerHTML = touching ? next : `<kbd>E</kbd> ${next}`;
+  }
+  return { active, walk, drive, pressed, offer };
 }
