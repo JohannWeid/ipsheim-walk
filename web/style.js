@@ -161,6 +161,28 @@ THREE.ShaderChunk.lights_lambert_pars_fragment = THREE.ShaderChunk.lights_lamber
   "float dotNL = $1; dotNL *= smoothstep(0.05, 0.32, dotNL);",
 );
 
+/** Weicher dunkler Fleck unter etwas, das sich viel bewegt: Die Schattenkarte wird unterwegs nur selten neu gerechnet. */
+export function blob(width, length, round = false) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 64;
+  canvas.height = 128;
+  const c = canvas.getContext("2d");
+  c.fillRect(0, 0, 64, 128);
+  c.fillStyle = c.shadowColor = "#fff";
+  c.shadowBlur = 14;
+  c.beginPath();
+  if (round) c.ellipse(32, 64, 15, 40, 0, 0, 6.3);
+  else c.rect(11, 12, 42, 104);
+  c.fill();
+  const material = new THREE.MeshBasicMaterial({
+    color: 0x2c2646, alphaMap: new THREE.CanvasTexture(canvas), transparent: true, opacity: 0.5, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, length).rotateX(-Math.PI / 2).translate(0, 0.05, 0), material);
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
 const REACH = 72; // Meter um den Spieler, in denen Schatten gerechnet werden
 
 /** Himmel, Sonne und Dunst. Liefert update(position), das Schatten und Himmel mitführt. */

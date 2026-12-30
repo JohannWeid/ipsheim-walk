@@ -17,6 +17,7 @@ export const LOOKS = {
   buddy: { skin: 0xf2bd9a, hair: [0x6e4a30, 0x85593a, 0x9c6e46], sides: 0x5f412c, style: "curls", legs: 0x46597c, shoe: 0xf4eee2 },
   keeper: { skin: 0xf4c3a2, hair: [0xc8662e, 0xd97a3a, 0xe28c48], sides: 0xb85c2a, style: "mop", jersey: 0xf2c53d, trim: 0x3d4a5c, shorts: 0x3f6fb0, socks: 0xf2c53d, shoe: 0x2f2c38, number: true },
   blond: { skin: 0xf4c6a4, hair: [0xe0bb62, 0xecca74, 0xd2a950], sides: 0xc39c4c, style: "spikes", jersey: 0xd8473c, trim: 0xfff3e2, shorts: 0xfbf1e4, socks: 0xd8473c, shoe: 0x3a6ea8 },
+  runner: { skin: 0xf0bd98, hair: [0x5a3f2e, 0x6b4c36, 0x7a5840], sides: 0x4f3728, style: "mop", jersey: 0xe2553f, trim: 0xfff3e2, legs: 0x46597c, shoe: 0xfbf1e4 },
   dark: { skin: 0xc68a62, hair: [0x2e2320, 0x3b2d28, 0x251c1a], sides: 0x2a201d, style: "curls", jersey: 0x3f8f86, trim: 0xfff3e2, shorts: 0x35354a, socks: 0xfbf1e4, shoe: 0xe2673c },
 };
 
@@ -203,10 +204,13 @@ export function addPerson(scene, { x, y, z, yaw, size = 1, lively = false }, loo
     pace: 9, // wie schnell sie in die Pose geht
     slide: 0, // seitlich versetzt, in Metern
     lift: 0, // Sprunghöhe
+    shown: true,
+    /** Setzt sie um, y ist die Bodenhöhe. */
+    move(...to) { [x, y, z, yaw] = to; },
     /** eye ist der Punkt, den sie anschaut. */
     update(dt, eye) {
       const away = Math.hypot(eye.x - x, eye.z - z), { pose } = this;
-      root.visible = away < RANGE;
+      root.visible = this.shown && away < RANGE;
       if (shade) shade.visible = root.visible;
       if (!root.visible) return;
       clock += dt;

@@ -12,12 +12,13 @@ export function createStage({ camera, controls, heightAt, eye, lens }) {
 
   function leave() {
     if (!view) return;
-    const { leave: done } = view;
+    const { leave: done, back = stand } = view;
     view = null;
     panel.hidden = true;
     document.body.classList.remove("game");
     controls.aim(false);
-    camera.position.set(stand.x, heightAt(stand.x, stand.z) + eye, stand.z);
+    camera.position.set(back.x, heightAt(back.x, back.z) + eye, back.z);
+    if (back.yaw !== undefined) camera.rotation.set(0, back.yaw, 0);
     lens();
     done();
   }
@@ -30,7 +31,7 @@ export function createStage({ camera, controls, heightAt, eye, lens }) {
     /**
      * Beginnt ein Minispiel. x, z und up: Platz der Kamera und ihre Höhe über dem Boden, yaw und pitch: Blickrichtung, room: wie weit
      * man davon abweichen kann, fov: Blickwinkel quer und hochkant, charge: Sekunden bis zur vollen Kraft, help: Hilfe für Maus und Touch,
-     * cross: Fadenkreuz zeigen, leave: wird beim Aufhören aufgerufen.
+     * cross: Fadenkreuz zeigen, leave: wird beim Aufhören aufgerufen, back: wo der Spieler danach steht {x, z, yaw}, sonst dort, wo die Kamera war.
      */
     open(options) {
       view = options;
@@ -46,7 +47,18 @@ export function createStage({ camera, controls, heightAt, eye, lens }) {
       document.body.classList.add("game");
       panel.hidden = false;
     },
-    say(text) { bubble.textContent = text; },
+    /** Mit leerem Text verschwindet die Sprechblase. */
+    say(text) {
+      bubble.textContent = text;
+      bubble.hidden = !text;
+    },
+    hint(on) { help.hidden = !on; },
+    /** Für Spiele, die sich vom Fleck bewegen: neuer Platz und neue Blickrichtung der Kamera. */
+    carry(x, y, z, yaw, pitch) {
+      stand.set(x, y, z);
+      Object.assign(view, { yaw, pitch });
+      look.setFromEuler(new THREE.Euler(pitch, yaw, 0, "YXZ"));
+    },
     score(html) { score.innerHTML = html; },
     /** Kraftbalken, Hilfe und Fadenkreuz zeigen oder verstecken. */
     aiming(on, hint = on) {
@@ -67,6 +79,7 @@ export function createStage({ camera, controls, heightAt, eye, lens }) {
         camera.quaternion.slerpQuaternions(fromTurn, look, k);
         camera.fov += (fov - camera.fov) * k;
       } else {
+        camera.position.copy(stand);
         const near = (value, middle, r) => middle + Math.max(-r, Math.min(r, value - middle));
         camera.rotation.set(near(camera.rotation.x, view.pitch, view.room[1]), near(camera.rotation.y, view.yaw, view.room[0]), 0);
         camera.fov = fov;
@@ -98,8 +111,8 @@ export function createStage({ camera, controls, heightAt, eye, lens }) {
     speak(x, y, z, aside = 0.05) {
       camera.updateMatrixWorld();
       point.set(x, y, z).project(camera);
-      bubble.style.left = `${Math.min(innerWidth - bubble.offsetWidth - 12, (point.x / 2 + 0.5) * innerWidth + 24 + innerHeight * aside)}px`;
-      bubble.style.top = `${(0.5 - point.y / 2) * innerHeight}px`;
+      bubble.style.left = `${Math.max(20, Math.min(innerWidth - bubble.offsetWidth - 12, (point.x / 2 + 0.5) * innerWidth + 24 + innerHeight * aside))}px`;
+      bubble.style.top = `${Math.min(innerHeight - bubble.offsetHeight - 12, (0.5 - point.y / 2) * innerHeight)}px`;
     },
   };
 }

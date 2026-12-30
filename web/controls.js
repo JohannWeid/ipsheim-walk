@@ -5,6 +5,8 @@ const WALK = 3.2, RUN = 9; // Meter pro Sekunde
 const STICK = 56; // Radius des Daumensticks in Bildpunkten
 const TURN = 0.0048; // Drehung je Bildpunkt beim Wischen
 const CALM = 0.4; // so viel langsamer dreht sich der Blick beim Zielen
+const SWIPE = 26; // ab so vielen Bildpunkten zählt eine Bewegung als Wischer
+const MOVES = { KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right", KeyW: "up", ArrowUp: "up", Space: "up", KeyS: "down", ArrowDown: "down" };
 
 const DESKTOP_HELP = `<p>Klicken zum Loslaufen</p>
   <p class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> laufen <kbd>Shift</kbd> rennen<br><kbd>Maus</kbd> umsehen <kbd>M</kbd> Karte <kbd>E</kbd> einsteigen, ansprechen <kbd>Esc</kbd> Pause</p>`;
@@ -14,8 +16,8 @@ const TOUCH_HELP = `<p>Tippen zum Loslaufen</p>
 /**
  * Verbindet Startbild und Eingaben mit der Kamera. Liefert active() (nicht in Pause), walk() {forward, side, speed} in
  * Metern pro Sekunde, drive() {gas, steer} von -1 bis 1, pressed() (E oder Knopf seit dem letzten Aufruf),
- * offer(Text) für den Hinweis unten im Bild, aim(an) für ruhiges Zielen ohne Laufen und held() (Maustaste, E, Leertaste
- * oder Knopf ist gedrückt).
+ * offer(Text) für den Hinweis unten im Bild, aim(an) für ruhiges Zielen ohne Laufen, held() (Maustaste, E, Leertaste
+ * oder Knopf ist gedrückt) und in Minispielen moves(): Tastendrücke und Wischer seit dem letzten Aufruf als left, right, up, down.
  */
 export function createControls(camera, canvas, overlay) {
   const layer = document.getElementById("touch"), stick = document.getElementById("stick"), knob = document.getElementById("knob");
@@ -24,6 +26,7 @@ export function createControls(camera, canvas, overlay) {
   let walkId = null, lookId = null, centerX = 0, centerY = 0, lastX = 0, lastY = 0;
   const button = document.getElementById("action");
   let touching = false, pointer = "mouse", asked = false, offered = "", aiming = false, holding = false;
+  let moves = [], swipe = null; // swipe: Ausgangspunkt und letzte Richtung
   const active = () => touching || mouse.isLocked;
 
   overlay.innerHTML = `<div class="card"><h1>Ipsheim zu Fuß</h1>${matchMedia("(pointer: coarse)").matches ? TOUCH_HELP : DESKTOP_HELP}</div>`;
@@ -32,6 +35,7 @@ export function createControls(camera, canvas, overlay) {
     keys.clear();
     walkId = lookId = null;
     holding = false;
+    moves = [];
     push.x = push.y = 0;
     stick.className = stick.style.left = stick.style.top = knob.style.translate = "";
   }
@@ -72,6 +76,7 @@ export function createControls(camera, canvas, overlay) {
   addEventListener("keydown", (e) => {
     keys.add(e.code);
     if (e.code === "KeyE" && !e.repeat) asked = true;
+    if (aiming && MOVES[e.code] && !e.repeat) moves.push(MOVES[e.code]);
   });
   addEventListener("keyup", (e) => keys.delete(e.code));
   addEventListener("blur", release);
@@ -91,6 +96,7 @@ export function createControls(camera, canvas, overlay) {
       lookId = e.pointerId;
       lastX = e.clientX;
       lastY = e.clientY;
+      swipe = { x: lastX, y: lastY, way: "" };
     }
   });
   layer.addEventListener("pointermove", (e) => {
@@ -106,6 +112,11 @@ export function createControls(camera, canvas, overlay) {
       camera.rotation.x = Math.max(-1.5, Math.min(1.5, camera.rotation.x - (e.clientY - lastY) * turn));
       lastX = e.clientX;
       lastY = e.clientY;
+      const dx = lastX - swipe.x, dy = lastY - swipe.y;
+      if (!aiming || Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE) return;
+      const way = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : dy < 0 ? "up" : "down";
+      if (way !== swipe.way) moves.push(way); // langes Wischen zählt einmal, eine neue Richtung sofort
+      swipe = { x: lastX, y: lastY, way };
     }
   });
   const lift = (e) => {
@@ -155,6 +166,11 @@ export function createControls(camera, canvas, overlay) {
     mouse.pointerSpeed = on ? CALM : 1;
     layer.classList.toggle("aiming", on);
   }
+  function takeMoves() {
+    const list = moves;
+    moves = [];
+    return list;
+  }
   const held = () => active() && (holding || keys.has("KeyE") || keys.has("Space"));
-  return { active, walk, drive, pressed, offer, aim, held, get touching() { return touching; } };
+  return { active, walk, drive, pressed, offer, aim, held, moves: takeMoves, get touching() { return touching; } };
 }

@@ -1,7 +1,7 @@
 # Ipsheim zu Fuß
 
 Browserspiel: durch den Markt Ipsheim (Mittelfranken) laufen. Sprache mit dem Nutzer: Deutsch.
-Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumlaufen, Autofahren und zwei Minispiele (Bierpong, Arschbolzen), mehr nur nach Absprache.
+Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumlaufen, Autofahren und drei Minispiele (Bierpong, Arschbolzen, Fritz), mehr nur nach Absprache.
 
 ## Befehle
     python -m venv .venv && .venv/bin/pip install -r requirements.txt   # Windows: .venv\Scripts\pip
@@ -61,7 +61,7 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumla
   Kein Verkehr, keine Schäden, nach dem Neuladen steht alles wieder am alten Platz.
 - Minispiele: Kein eigener Raum, die Kamera fährt an einen festen Platz (SPOT in Spielkoordinaten, also vom Startpunkt in config.json
   abhängig). web/stage.js ist das gemeinsame Gerüst (Kamerafahrt, Kraftbalken, Sprechblase, Aufhören). Ein Spiel liefert place, playing,
-  near, start, prompt, play und update und steht in games in main.js.
+  near, start, prompt, play, update und wenn gewünscht greet (Text statt "Ansprechen") und steht in games in main.js.
 - Figuren: web/people.js, Aussehen in LOOKS, Haltung über person.pose (Winkel wie in REST). lively = Silhouette am Boden statt
   Schattenkarte, denn die in jedem Bild neu zu rechnen kostet 8 ms. Frei gestaltet: keine Fotos und keine Namen ins Repo.
 - Bierpong: web/pong.js, vor der Kaubenheimer Straße 11. Gerechnet wird in Tischkoordinaten, launch() liefert den Wurf, der genau am
@@ -69,6 +69,11 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumla
 - Arschbolzen: web/bolzen.js, am südlichen Tor des kleinen Spielfelds am Kuhwasen. SPOT muss zum Tor in props.bin passen: Ändert sich pitch()
   in props.py, hier nachziehen. Gerechnet wird in Torkoordinaten. ZONES sind die Trefferzonen an den Gelenken, dazu POINTS, LINES
   (Sprüche) und keeperPose (Reaktion). Schwierigkeit: SWAY, PACE, CHARGE.
+- Fritz: web/fritz.js, Endloslauf ab Waldstraße 30, der Hund selbst steht in web/dog.js. Gelaufen wird auf echten Straßen: ROUTE ist ein
+  geschlossener Rundkurs von 1,6 km in Spielkoordinaten (vom Startpunkt in config.json abhängig), gerechnet wird in s (Meter entlang) und side
+  (Meter rechts der Mitte). Neben der Strecke müssen knapp 2 m frei sein, nach Änderungen an Bäumen, Zäunen oder Laternen nachprüfen. Geparkte
+  Autos räumt cars.clear für die Dauer des Laufs weg. Die Kamera fährt über stage.carry mit. addRow setzt Hindernisse so, dass die Spur path immer
+  zu schaffen ist. Schwierigkeit: PACE, RISE, GRUDGE und die Anteile in addRow. Neues Hindernis: Eintrag in THINGS.
 - web/controls.js: Maus und Tastatur oder Touch (linke Hälfte Daumenstick, rechte Hälfte umsehen). Es zählt, womit das
   Startbild angeklickt wird. Im Hochformat ist der Blickwinkel größer. Touch ist nur mit nachgestellten Gesten getestet,
   noch nicht auf einem echten Handy.

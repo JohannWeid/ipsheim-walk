@@ -13,6 +13,14 @@ const ICONS = {
     c.fillStyle = "#fffaf0";
     c.fillRect(-0.54, -0.56, 1.08, 0.24);
   } },
+  paw: { ground: "#5f7fa3", draw(c) {
+    c.fillStyle = "#fffaf0";
+    for (const [x, y, w, h, turn] of [[0, 0.28, 0.4, 0.31, 0], [-0.52, -0.06, 0.14, 0.2, -0.5], [-0.2, -0.42, 0.15, 0.22, -0.15], [0.2, -0.42, 0.15, 0.22, 0.15], [0.52, -0.06, 0.14, 0.2, 0.5]]) {
+      c.beginPath();
+      c.ellipse(x, y, w, h, turn, 0, 6.3);
+      c.fill();
+    }
+  } },
   ball: { ground: "#4f9a48", draw(c) {
     const pentagon = (x, y, r, turn) => {
       c.beginPath();

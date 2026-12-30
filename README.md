@@ -46,7 +46,11 @@ für die Kraft und loslassen. Am Handy wischen und den Knopf halten. Wer zuerst 
 Arschbolzen: Auf dem Bolzplatz im Osten stehen drei Jungs am Tor. Gleiche Steuerung, fünf Schüsse auf den Hintern des Jungen im Tor.
 Volltreffer = 3 Punkte, Rücken und Beine = 1, Kopf gilt nicht.
 
-Beide Minispiele sind auf der Karte markiert. Auf der Minikarte zeigt das Zeichen am Rand die Richtung.
+Fritz: Vor der Waldstraße 30 sitzt ein blauer Weimaraner. Wer ihn mit E streichelt, muss vor ihm davonlaufen, quer durch den Ort:
+A und D wechseln die Spur, W springt, S duckt sich (auch Pfeiltasten, auf dem Handy wischen). Bratwürste einsammeln. Beim ersten Rempler
+holt Fritz auf, beim zweiten kurz danach hat er dich.
+
+Alle Minispiele sind auf der Karte markiert. Auf der Minikarte zeigt das Zeichen am Rand die Richtung.
 
 ## Varianten
 

@@ -4,6 +4,7 @@ import { addBuildings, addSmoke } from "./buildings.js";
 import { addCars } from "./cars.js";
 import { createControls } from "./controls.js";
 import { addFacades } from "./facades.js";
+import { addFritz, fritzSolids } from "./fritz.js";
 import { addGrass } from "./grass.js";
 import { addBackdrop, addGround, loadImage, readChannels } from "./ground.js";
 import { createMap } from "./map.js";
@@ -58,7 +59,7 @@ async function main() {
   const { trunks: posts, swarms } = addTrees(scene, trees);
   const things = addProps(scene, props);
   swarms.push(...flowers, ...things.swarms);
-  posts.push(...things.solids, ...pongSolids(), ...bolzenSolids());
+  posts.push(...things.solids, ...pongSolids(), ...bolzenSolids(), ...fritzSolids());
   addRails(scene, rails);
   addGrass(scene, { meta, heights, plants, base });
 
@@ -136,7 +137,10 @@ async function main() {
 
   const controls = createControls(camera, renderer.domElement, overlay);
   const stage = createStage({ camera, controls, heightAt, eye: EYE, lens });
-  const games = [addPong(scene, { stage, camera, controls, heightAt, eye: EYE }), addBolzen(scene, { stage, camera, controls, heightAt })];
+  const games = [
+    addPong(scene, { stage, camera, controls, heightAt, eye: EYE }), addBolzen(scene, { stage, camera, controls, heightAt }),
+    addFritz(scene, { stage, camera, controls, heightAt, cars }),
+  ];
   const updateMap = createMap({ image: mapImage.image, extent, streets, places: games.map((g) => g.place) });
 
   // Auf langsamen Grafikkarten die Auflösung schrittweise senken
@@ -179,7 +183,7 @@ async function main() {
     } else if (action && chat) chat.start();
     else if (action && near) cars.enter(near);
     else if (!cars.driving) walk(dt);
-    controls.offer(game ? game.prompt : cars.driving ? cars.slow && "Aussteigen" : chat ? "Ansprechen" : near && "Einsteigen");
+    controls.offer(game ? game.prompt : cars.driving ? cars.slow && "Aussteigen" : chat ? chat.greet ?? "Ansprechen" : near && "Einsteigen");
     for (const g of games) g.update(dt);
 
     culling.update(p.x, p.z);

@@ -1,6 +1,7 @@
 // Autos: an jedes geparkte kann man herantreten, einsteigen, ganz einfach fahren und es woanders stehen lassen.
 import * as THREE from "three";
 import { carParts } from "./props.js";
+import { blob } from "./style.js";
 
 const TOP = 17, REVERSE = 5; // Meter pro Sekunde
 const AXLES = 2.4, TRACK = 1.5, WHEEL = 0.31; // Radstand, Spurweite, Radradius
@@ -9,31 +10,12 @@ const FAR = 6.2; // Abstand der Kamera
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-/** Weicher dunkler Fleck unter dem fahrenden Wagen, denn die Schattenkarte wird unterwegs nur selten neu gerechnet. */
-function makeShadow() {
-  const canvas = document.createElement("canvas");
-  canvas.width = 64;
-  canvas.height = 128;
-  const c = canvas.getContext("2d");
-  c.fillRect(0, 0, 64, 128);
-  c.fillStyle = c.shadowColor = "#fff";
-  c.shadowBlur = 14;
-  c.fillRect(11, 12, 42, 104);
-  const material = new THREE.MeshBasicMaterial({
-    color: 0x2c2646, alphaMap: new THREE.CanvasTexture(canvas), transparent: true, opacity: 0.5, depthWrite: false,
-    polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
-  });
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 5).rotateX(-Math.PI / 2).translate(0, 0.05, 0), material);
-  mesh.frustumCulled = false;
-  return mesh;
-}
-
 /**
  * swarm und list kommen aus addProps. gap(x, z) ist der freie Abstand zu allen Hindernissen, wallGap nur zu Häusern,
  * heightAt die Bodenhöhe, changed() wird gerufen, wenn ein geparktes Auto verschwindet oder dazukommt.
  */
 export function addCars(scene, { swarm, list }, { camera, gap, wallGap, heightAt, changed }) {
-  const parts = carParts(), shadow = makeShadow();
+  const parts = carParts(), shadow = blob(2.6, 5);
   const body = new THREE.InstancedMesh(parts.body, swarm?.material, 1), wheels = new THREE.InstancedMesh(parts.wheel, swarm?.material, 4);
   const white = new THREE.Color(1, 1, 1);
   for (let i = 0; i < 4; i++) wheels.setColorAt(i, white);
@@ -150,6 +132,17 @@ export function addCars(scene, { swarm, list }, { camera, gap, wallGap, heightAt
         if (away < best) [found, best] = [c, away];
       }
       return found;
+    },
+
+    /** Räumt die geparkten Autos weg, für die test(x, z) gilt. Liefert eine Funktion, die sie wieder hinstellt. */
+    clear(test) {
+      const away = list.filter((c) => test(c.x, c.z));
+      for (const c of away) swarm.remove(c.id);
+      changed();
+      return () => {
+        for (const c of away) swarm.place(c.id, { elements: swarm.matrices[c.id] });
+        changed();
+      };
     },
 
     enter(next) {
