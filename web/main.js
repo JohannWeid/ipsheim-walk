@@ -19,6 +19,7 @@ import { addStapler, staplerSolids } from "./stapler.js";
 import { addSigns } from "./streets.js";
 import { Culling, addAtmosphere, time } from "./style.js";
 import { addSwing } from "./swing.js";
+import { addHaze, createTipsy } from "./tipsy.js";
 import { addTrees } from "./trees.js";
 
 const EYE = 1.7, RADIUS = 0.35, CURB = 0.11;
@@ -140,21 +141,26 @@ async function main() {
 
   const controls = createControls(camera, renderer.domElement, overlay);
   const stage = createStage({ camera, controls, heightAt, eye: EYE, lens });
+  const tipsy = createTipsy(), draw = addHaze(renderer, camera, tipsy);
   const games = [
-    addPong(scene, { stage, camera, controls, heightAt, eye: EYE }), addBolzen(scene, { stage, camera, controls, heightAt }),
+    addPong(scene, { stage, camera, controls, heightAt, eye: EYE, tipsy }), addBolzen(scene, { stage, camera, controls, heightAt }),
     addFritz(scene, { stage, camera, controls, heightAt, cars }), addStapler(scene, { stage, camera, controls, heightAt, gap, wallGap, cars }),
     addSwing(scene, { stage, camera, controls, heightAt }), addBar(scene, { stage, camera, controls, heightAt }),
   ];
   const updateMap = createMap({ image: mapImage.image, extent, streets, places: games.map((g) => g.place) });
 
   // Auf langsamen Grafikkarten die Auflösung schrittweise senken
-  let slow = 0, frames = -180; // das Ruckeln nach dem Laden zählt nicht
+  let slow = 0, frames = -180, hazy = false; // das Ruckeln nach dem Laden zählt nicht
+  const sharpen = () => renderer.setPixelRatio(ratio * (hazy ? 0.85 : 1)); // das doppelte Bild beim Schwips kostet Zeit, dafür darf es gröber sein
   function adapt(dt) {
     if (++frames > 0) slow += dt;
     if (frames < 90) return;
     const mean = slow / frames;
     slow = frames = 0;
-    if (mean > 1 / 45 && ratio > 0.8 && document.hasFocus()) renderer.setPixelRatio((ratio = Math.max(0.8, ratio * 0.87)));
+    if (mean > 1 / 45 && ratio > 0.8 && document.hasFocus()) {
+      ratio = Math.max(0.8, ratio * 0.87);
+      sharpen();
+    }
   }
 
   scene.updateMatrixWorld(true);
@@ -163,7 +169,7 @@ async function main() {
   function walk(dt) {
     const { forward, side, speed } = controls.walk(), p = camera.position;
     if (!speed) return;
-    camera.getWorldDirection(dir).setY(0).normalize();
+    camera.getWorldDirection(dir).setY(0).normalize().applyAxisAngle(camera.up, tipsy.sway(0.8, 1.3) * 0.35); // mit Schwips läuft man Schlangenlinien
     const dx = (dir.x * forward - dir.z * side) * speed * dt, dz = (dir.z * forward + dir.x * side) * speed * dt;
     if (!blocked(p.x + dx, p.z)) p.x += dx;
     if (!blocked(p.x, p.z + dz)) p.z += dz;
@@ -189,13 +195,18 @@ async function main() {
     else if (!cars.driving) walk(dt);
     controls.offer(game ? game.prompt : cars.driving ? cars.slow && "Aussteigen" : chat ? chat.greet ?? "Ansprechen" : near && "Einsteigen");
     for (const g of games) g.update(dt);
+    tipsy.update(controls.active() ? dt : 0);
 
     culling.update(p.x, p.z);
     for (const swarm of swarms) swarm.update(p.x, p.z);
     moveSky(p);
     const { x, z, yaw } = cars.driving ?? { x: p.x, z: p.z, yaw: camera.rotation.y - Math.PI };
     updateMap(x, z, yaw + Math.PI);
-    renderer.render(scene, camera);
+    if (hazy !== tipsy.dizzy) {
+      hazy = tipsy.dizzy;
+      sharpen();
+    }
+    draw(scene, Boolean(game));
   });
 }
 

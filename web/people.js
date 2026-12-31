@@ -168,9 +168,11 @@ function silhouette() {
 /**
  * Ruhehaltung in Bogenmaß. Eine Pose überschreibt einzelne Werte:
  * turn = ganze Figur drehen, bend/lean = Oberkörper nach vorn/zur Seite, roll = Hüfte kippen, yaw/tilt = Kopf,
- * r und l = ihr rechter und linker Arm (x = nach hinten, z = zur Seite, e = Ellbogen) und Bein (t = Oberschenkel nach hinten, k = Knie).
+ * r und l = ihr rechter und linker Arm (x = nach hinten, z = zur Seite, e = Ellbogen, nur rechts y = vor den Körper) und Bein (t = Oberschenkel nach hinten, k = Knie).
  */
-const REST = { turn: 0, bend: 0, lean: 0, roll: 0, yaw: 0, tilt: 0, rx: 0, rz: -0.13, re: -0.22, lx: 0, lz: 0.13, le: -0.22, rt: 0, rk: 0, lt: 0, lk: 0 };
+const REST = { turn: 0, bend: 0, lean: 0, roll: 0, yaw: 0, tilt: 0, rx: 0, ry: 0, rz: -0.13, re: -0.22, lx: 0, lz: 0.13, le: -0.22, rt: 0, rk: 0, lt: 0, lk: 0 };
+/** Rechte Hand mit Becher am Mund, der Kopf im Nacken. */
+export const SIPPING = { rx: -1.2, ry: 0.9, rz: -0.3, re: -1.7, tilt: -0.3 };
 
 /**
  * Stellt eine Figur bei x, y, z auf, yaw ist ihre Blickrichtung. Wer sich viel bewegt (lively), bekommt eine Silhouette statt der
@@ -254,7 +256,7 @@ export function addPerson(scene, { x, y, z, yaw, size = 1, lively = false, groun
       pelvis.rotation.z = now.roll;
       chest.rotation.set(now.bend, 0, now.lean);
       head.rotation.set(now.tilt, now.yaw, 0, "YXZ");
-      right.shoulder.rotation.set(now.rx, 0, now.rz - breath);
+      right.shoulder.rotation.set(now.rx, now.ry, now.rz - breath);
       left.shoulder.rotation.set(now.lx, 0, now.lz + breath);
       right.elbow.rotation.set(now.re, 0, waving ? Math.sin(clock * 11) * 0.4 : 0);
       left.elbow.rotation.set(now.le, 0, 0);

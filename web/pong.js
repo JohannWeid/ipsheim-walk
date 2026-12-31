@@ -1,8 +1,10 @@
 // Bierpong vor der Kaubenheimer Straße 11: ansprechen, dann abwechselnd je ein Wurf. Wer zuerst alle sechs Becher trifft, gewinnt.
+// Wessen Becher getroffen wird, der trinkt ihn aus und zielt danach schlechter (siehe tipsy.js).
 // Gerechnet wird in Tischkoordinaten: Ursprung am Boden unter der Tischmitte, +z zeigt zum Spieler.
 import * as THREE from "three";
-import { LOOKS, addPerson } from "./people.js";
+import { LOOKS, SIPPING, addPerson } from "./people.js";
 import { Model } from "./props.js";
+import { createTipsy } from "./tipsy.js";
 
 const SPOT = { x: -85.2, z: -362.84, yaw: 0.495 }; // Tischmitte in Spielkoordinaten
 const STAND = 2.05, BUDDY = -1.45; // Plätze der beiden entlang des Tischs
@@ -11,7 +13,9 @@ const CUP = 0.13, MOUTH = 0.064, BALL = 0.024, RIM = TOP + CUP; // Becherhöhe, 
 const GRAVITY = 9.81, STEP = 1 / 240;
 const CHARGE = 1.5; // Sekunden bis zur vollen Kraft
 const REACH = [0.95, 2.65]; // Wurfweite bei leerer und voller Kraft
-const SKILL = 0.36; // Trefferquote des Gegners
+const SKILL = 0.36; // Trefferquote des Gegners, nüchtern
+const HAND = 0.035; // so weit wackelt die eigene Hand mit vollem Schwips, in Bogenmaß
+const SIP = [0.45, 1.6]; // von wann bis wann nach dem Treffer getrunken wird
 const YOU = 1, HIM = -1;
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -41,11 +45,14 @@ const cupModel = () => new Model()
   .add(new THREE.TorusGeometry(MOUTH, 0.005, 4, 12).rotateX(Math.PI / 2), 0xfff6ea, { at: [0, CUP, 0] })
   .add(new THREE.CircleGeometry(0.057, 12).rotateX(-Math.PI / 2), 0xf0b03a, { at: [0, CUP * 0.7, 0] }).build();
 
-/** heightAt ist die Bodenhöhe, eye die Augenhöhe des Spielers. */
-export function addPong(scene, { stage, camera, controls, heightAt, eye }) {
+/** heightAt ist die Bodenhöhe, eye die Augenhöhe des Spielers, tipsy sein Schwips. */
+export function addPong(scene, { stage, camera, controls, heightAt, eye, tipsy }) {
   const [hisX, hisZ] = world(BUDDY), [yourX, yourZ] = world(STAND);
   const buddy = addPerson(scene, { x: hisX, y: heightAt(hisX, hisZ), z: hisZ, yaw: SPOT.yaw }, LOOKS.buddy);
-  const table = new THREE.Group(), plain = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const table = new THREE.Group(), plain = new THREE.MeshLambertMaterial({ vertexColors: true }), hisTipsy = createTipsy();
+  const mug = new THREE.Mesh(cupModel().rotateX(Math.PI / 2), plain); // in seiner Hand, wenn er trinkt
+  mug.visible = false;
+  buddy.joints.right.hand.add(mug);
   table.position.set(SPOT.x, heightAt(SPOT.x, SPOT.z), SPOT.z);
   table.rotation.y = SPOT.yaw;
   const board = new THREE.Mesh(tableModel(), plain), glasses = new THREE.InstancedMesh(cupModel(), plain, 12);
@@ -64,9 +71,16 @@ export function addPong(scene, { stage, camera, controls, heightAt, eye }) {
   for (const side of [YOU, HIM]) for (let row = 0; row < 3; row++) for (let i = 0; i < 3 - row; i++)
     cups.push({ side, x: (i - (2 - row) / 2) * 0.137, z: side * (0.88 - row * 0.119), out: 0 });
   const left = (side) => cups.filter((c) => c.side === side && !c.out).length;
-  const matrix = new THREE.Matrix4(), scale = new THREE.Vector3(), place = new THREE.Vector3(), upright = new THREE.Quaternion();
+  const matrix = new THREE.Matrix4(), scale = new THREE.Vector3(), place = new THREE.Vector3(), tip = new THREE.Quaternion(), across = new THREE.Vector3(1, 0, 0);
   function drawCups() {
-    cups.forEach((c, i) => glasses.setMatrixAt(i, matrix.compose(place.set(c.x, TOP + Math.min(1, c.out) * 0.25, c.z), upright, scale.setScalar(Math.max(1e-4, 1 - c.out)))));
+    cups.forEach((c, i) => {
+      const k = c.out * c.out * (3 - 2 * c.out);
+      place.set(c.x, TOP + c.out * 0.25, c.z);
+      if (c.side === YOU) place.lerp(target.set(0, eye - 0.2, STAND - 0.34), k); // der eigene kommt an den Mund
+      tip.setFromAxisAngle(across, c.side === YOU ? k * k * 1.3 : 0);
+      scale.setScalar(Math.max(1e-4, c.side === YOU ? Number(c.out < 1) : 1 - c.out));
+      glasses.setMatrixAt(i, matrix.compose(place, tip, scale));
+    });
     glasses.instanceMatrix.needsUpdate = true;
   }
 
@@ -111,12 +125,13 @@ export function addPong(scene, { stage, camera, controls, heightAt, eye }) {
     ball.set(cup.x, TOP + CUP * 0.75, cup.z);
     landed = "cup";
     showScore();
+    (turn === YOU ? hisTipsy : tipsy).drink();
     if (!left(cup.side)) {
       stage.say(turn === YOU ? "Alle weg! Du hast gewonnen. Revanche?" : "Das war mein letzter, ich hab gewonnen! Noch eine Runde?");
       cheer = turn === HIM;
       return go("over");
     }
-    stage.say(turn === YOU ? pick(["Respekt, sauber!", "Drin! Nicht schlecht.", "Oha, der sitzt."]) : pick(["Drin! Dein Becher ist weg.", "Zack, getroffen!", "Läuft bei mir."]));
+    stage.say(turn === YOU ? pick(["Respekt, sauber! Na dann, Prost.", "Drin! Den muss ich wohl trinken.", "Oha, der sitzt. Runter damit!"]) : pick(["Drin! Austrinken!", "Zack, getroffen! Prost!", "Läuft bei mir. Und bei dir gleich das Bier."]));
     go("wait");
   }
 
@@ -163,7 +178,7 @@ export function addPong(scene, { stage, camera, controls, heightAt, eye }) {
   }
 
   function aim(dt, held) {
-    const turned = camera.rotation.y - SPOT.yaw, ahead = 0.85, dx = -Math.sin(turned), dz = -Math.cos(turned);
+    const turned = camera.rotation.y - SPOT.yaw + tipsy.sway(1.9, 1.2) * HAND, ahead = 0.85, dx = -Math.sin(turned), dz = -Math.cos(turned);
     ball.set(dx * ahead, eye - 0.46, STAND + dz * ahead);
     guide.position.set(ball.x, TOP + 0.004, ball.z);
     guide.rotation.y = turned;
@@ -180,7 +195,7 @@ export function addPong(scene, { stage, camera, controls, heightAt, eye }) {
       table.worldToLocal(buddy.joints.right.hand.getWorldPosition(ball));
       return;
     }
-    const cup = pick(cups.filter((c) => c.side === YOU && !c.out)), a = Math.random() * 6.28, off = Math.random() < SKILL ? Math.random() * 0.03 : 0.1 + Math.random() * 0.12;
+    const cup = pick(cups.filter((c) => c.side === YOU && !c.out)), a = Math.random() * 6.28, off = Math.random() < SKILL * (1 - hisTipsy.level * 0.4) ? Math.random() * 0.03 : 0.1 + Math.random() * 0.12;
     throwing = 2;
     fly(HIM, target.set(cup.x + Math.cos(a) * off, RIM, cup.z + Math.sin(a) * off));
   }
@@ -192,8 +207,11 @@ export function addPong(scene, { stage, camera, controls, heightAt, eye }) {
     table.updateMatrixWorld();
   }
 
-  /** Wurf und Jubel als Pose. */
+  /** Trinkt er gerade den Becher aus, den der Spieler getroffen hat? */
+  const sipping = () => playing && turn === YOU && landed === "cup" && (state === "wait" || state === "over") && age > SIP[0] && age < SIP[1];
+  /** Trinken, Wurf und Jubel als Pose. */
   function posture() {
+    if (sipping()) return SIPPING;
     if (throwing) {
       const up = Math.min(1, throwing), swing = Math.max(0, throwing - 1);
       return { rx: -1.15 * up - swing * 0.35, re: -1.9 * up + swing * 1.6, rz: -0.08 };
@@ -237,12 +255,12 @@ export function addPong(scene, { stage, camera, controls, heightAt, eye }) {
           resting += bounced ? dt : 0;
           if (resting > 0.55 || age > 3) missed();
         }
-      } else if (state === "wait" && age > 1.05) {
+      } else if (state === "wait" && age > (landed === "cup" ? 1.9 : 1.05)) {
         if (turn === YOU) go("his");
         else go("aim");
       } else if (state === "over" && action && age > 0.6) reset();
-      for (const c of cups) if (c.out && c.out < 1 && age > 0.45) {
-        c.out = Math.min(1, c.out + dt * 3);
+      for (const c of cups) if (c.out && c.out < 1 && age > SIP[0]) {
+        c.out = Math.min(1, c.out + dt * (c.side === YOU ? 0.9 : 3));
         drawCups();
         if (landed === "cup") sphere.visible = false;
       }
@@ -259,7 +277,10 @@ export function addPong(scene, { stage, camera, controls, heightAt, eye }) {
     /** Bewegt die Figur, auch außerhalb des Minispiels. */
     update(dt) {
       clock += dt;
+      hisTipsy.update(controls.active() ? dt : 0);
+      mug.visible = sipping();
       buddy.pose = posture();
+      if (hisTipsy.level > 0.05) buddy.pose = { ...buddy.pose, lean: hisTipsy.sway(1.3, 0.8) * 0.16, roll: hisTipsy.sway(0.8, 1.3) * 0.05 }; // schwankt
       buddy.pace = throwing ? 22 : 9;
       buddy.update(dt, camera.position);
     },

@@ -46,6 +46,8 @@ oder dem linken Daumen (vor = Gas, zurück = bremsen und rückwärts). Aussteige
 
 Bierpong: In der Kaubenheimer Straße steht ein Mitspieler am Tisch. Mit E ansprechen, dann mit der Maus zielen, linke Taste halten
 für die Kraft und loslassen. Am Handy wischen und den Knopf halten. Wer zuerst alle sechs Becher trifft, gewinnt. Q = aufhören.
+Wessen Becher getroffen wird, der trinkt ihn aus: Danach ist einem ein paar Minuten schwindelig, die Hand wackelt beim Zielen, und auch beim
+Laufen durch den Ort schwankt alles. Ein Becher wirkt zwei Minuten, mehrere bis zu fünf. Dem Mitspieler geht es genauso.
 
 Bärlebolzen: Auf dem Trainingsplatz am Sportgelände steht Bärle im Tor, ein Braunbär im Trikot. Gleiche Steuerung, fünf Schüsse auf seinen Hintern.
 Volltreffer = 3 Punkte, Rücken und Beine = 1, Kopf gilt nicht.

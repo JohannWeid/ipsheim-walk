@@ -85,7 +85,11 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumla
   statues() backt eine Figur in mehreren festen Haltungen zu Netzen für viele Zuschauer. Verkleidungen stehen in web/costumes.js und hängen über
   gear (Kopf) und wear (Oberkörper) am Aussehen. Frei gestaltet: keine Fotos und keine Namen ins Repo.
 - Bierpong: web/pong.js, vor der Kaubenheimer Straße 11. Gerechnet wird in Tischkoordinaten, launch() liefert den Wurf, der genau am
-  Ziel landet. Schwierigkeit: SKILL, CHARGE, REACH.
+  Ziel landet. Schwierigkeit: SKILL, CHARGE, REACH, HAND (Wackeln mit Schwips).
+- Schwips: web/tipsy.js. Wessen Becher beim Bierpong getroffen wird, der trinkt ihn (drink). level von 0 bis 1 lässt das Bild schwanken und doppelt
+  erscheinen, auch außerhalb des Spiels, und lenkt beim Laufen ab. Geschwankt wird nur beim Zeichnen (draw in main.js statt renderer.render), camera bleibt
+  unverändert. In Minispielen kippt das Bild nur, sonst stimmt das Fadenkreuz nicht. Solange dizzy gilt, ist die Auflösung niedriger, das gleicht die Kosten aus.
+  Dauer: FIRST, MORE, MOST. Der Mitspieler hat seinen eigenen (hisTipsy). Trinkhaltung: SIPPING in people.js, auch für die Gäste der Geisterstunde.
 - Bärlebolzen (nach dem Klassiker Arschbolzen): web/bolzen.js, am südlichen Tor des Trainingsplatzes am Kuhwasen. Im Tor steht Bärle, ein
   Braunbär mit Menschenfigur: Seine Körperteile stehen in web/bear.js, Gelenke und Posen sind die aus people.js. SPOT muss zum südlichen Tor von TRAINING in
   tools/sport.py passen. Gerechnet wird in Torkoordinaten. ZONES sind die Trefferzonen an den Gelenken, dazu POINTS, LINES

@@ -6,6 +6,7 @@ import { GUESTS } from "./costumes.js";
 import { paint } from "./facades.js";
 import { COUNTER, CUP, DECKS, LAYER, STAGE, TAPS, TAP_Z, buildHall, cupDrink, cupGlass } from "./hall.js";
 import { createMusic } from "./music.js";
+import { SIPPING } from "./people.js";
 import { Model } from "./props.js";
 
 const HALL = { x: 300.3, z: -115.7, yaw: -2.5485 }; // Mitte der Festhalle in Spielkoordinaten, +z zeigt zum Haupteingang
@@ -392,7 +393,7 @@ export function addBar(scene, { stage, camera, controls, heightAt }) {
       if (walk) {
         const s = Math.sin(g.t * 9), up = Math.max(0, s), down = Math.max(0, -s);
         pose = { rt: -0.55 * up + 0.35 * down, rk: 0.7 * up, lt: -0.55 * down + 0.35 * up, lk: 0.7 * down, rx: s * 0.4, lx: -s * 0.4, ...(g.mug ? drink : {}) };
-      } else if (g.state === "happy") pose = g.t > 0.5 && g.t < 1.2 ? { ...drink, rx: -1.25, rz: 0.55, re: -1.75, tilt: -0.3 } : { ...drink, lx: -2.5, lz: 0.35, le: -0.3, lean: nod * 0.05 };
+      } else if (g.state === "happy") pose = g.t > 0.5 && g.t < 1.2 ? SIPPING : { ...drink, lx: -2.5, lz: 0.35, le: -0.3, lean: nod * 0.05 };
       else {
         const cross = g.left / g.patience < 0.3;
         pose = cross ? { rx: -2.3 + Math.sin(clock * 9) * 0.25, rz: -0.35, re: -0.5, lx: -0.75, lz: -0.22, le: -0.9, lean: 0.05 } // winkt ungeduldig
