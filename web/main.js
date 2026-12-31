@@ -14,6 +14,7 @@ import { addPong, pongSolids } from "./pong.js";
 import { addProps, addRails } from "./props.js";
 import { addSport } from "./sport.js";
 import { createStage } from "./stage.js";
+import { addStapler, staplerSolids } from "./stapler.js";
 import { addSigns } from "./streets.js";
 import { Culling, addAtmosphere, time } from "./style.js";
 import { addTrees } from "./trees.js";
@@ -59,7 +60,7 @@ async function main() {
   const { trunks: posts, swarms } = addTrees(scene, trees);
   const things = addProps(scene, props);
   swarms.push(...flowers, ...things.swarms);
-  posts.push(...things.solids, ...pongSolids(), ...bolzenSolids(), ...fritzSolids(), ...addSport(scene, culling, courts, sport), ...addLandmarks(scene, culling, parts, landmarks));
+  posts.push(...things.solids, ...pongSolids(), ...bolzenSolids(), ...fritzSolids(), ...staplerSolids(), ...addSport(scene, culling, courts, sport), ...addLandmarks(scene, culling, parts, landmarks));
   addRails(scene, rails);
   addGrass(scene, { meta, heights, plants, base });
 
@@ -139,7 +140,7 @@ async function main() {
   const stage = createStage({ camera, controls, heightAt, eye: EYE, lens });
   const games = [
     addPong(scene, { stage, camera, controls, heightAt, eye: EYE }), addBolzen(scene, { stage, camera, controls, heightAt }),
-    addFritz(scene, { stage, camera, controls, heightAt, cars }),
+    addFritz(scene, { stage, camera, controls, heightAt, cars }), addStapler(scene, { stage, camera, controls, heightAt, gap, wallGap, cars }),
   ];
   const updateMap = createMap({ image: mapImage.image, extent, streets, places: games.map((g) => g.place) });
 

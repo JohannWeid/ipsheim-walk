@@ -18,6 +18,7 @@ export const LOOKS = {
   buddy: { skin: 0xf2bd9a, hair: [0x6e4a30, 0x85593a, 0x9c6e46], sides: 0x5f412c, style: "curls", legs: 0x46597c, shoe: 0xf4eee2 },
   bear: { fur: 0x8f5d38, dark: 0x6c4429, pale: 0xdfb98c, jersey: 0xf2c53d, trim: 0x3d4a5c, shorts: 0x3f6fb0 },
   blond: { skin: 0xf4c6a4, hair: [0xe0bb62, 0xecca74, 0xd2a950], sides: 0xc39c4c, style: "spikes", jersey: 0xd8473c, trim: 0xfff3e2, shorts: 0xfbf1e4, socks: 0xd8473c, shoe: 0x3a6ea8 },
+  cellar: { skin: 0xeab694, hair: [0x9a6a3e, 0xab7848, 0x87592f], sides: 0x7a5230, style: "mop", jersey: 0xf4e6cc, trim: 0xc9b083, legs: 0x5d6a80, shoe: 0x6b4a34 },
   runner: { skin: 0xf0bd98, hair: [0x5a3f2e, 0x6b4c36, 0x7a5840], sides: 0x4f3728, style: "mop", jersey: 0xe2553f, trim: 0xfff3e2, legs: 0x46597c, shoe: 0xfbf1e4 },
   dark: { skin: 0xc68a62, hair: [0x2e2320, 0x3b2d28, 0x251c1a], sides: 0x2a201d, style: "curls", jersey: 0x3f8f86, trim: 0xfff3e2, shorts: 0x35354a, socks: 0xfbf1e4, shoe: 0xe2673c },
 };
@@ -160,9 +161,9 @@ const REST = { turn: 0, bend: 0, lean: 0, roll: 0, yaw: 0, tilt: 0, rx: 0, rz: -
 
 /**
  * Stellt eine Figur bei x, y, z auf, yaw ist ihre Blickrichtung. Wer sich viel bewegt (lively), bekommt eine Silhouette statt der
- * Schattenkarte: Die in jedem Bild neu zu rechnen, kostet auf Intel-Grafik 8 ms.
+ * Schattenkarte: Die in jedem Bild neu zu rechnen, kostet auf Intel-Grafik 8 ms. Wer nicht auf dem Boden steht (grounded: false), hat keinen Schatten.
  */
-export function addPerson(scene, { x, y, z, yaw, size = 1, lively = false }, look) {
+export function addPerson(scene, { x, y, z, yaw, size = 1, lively = false, grounded = true }, look) {
   const plain = new THREE.MeshLambertMaterial({ vertexColors: true }), root = new THREE.Group();
   const mesh = (geometry, parent, material = plain) => {
     const part = new THREE.Mesh(geometry, material);
@@ -196,7 +197,7 @@ export function addPerson(scene, { x, y, z, yaw, size = 1, lively = false }, loo
     return { shoulder, elbow, leg, knee, hand: joint(elbow, 0, -0.355, 0.01), foot: joint(knee, 0, -0.42, 0) };
   });
   scene.add(root);
-  const shade = lively && silhouette(), slant = Math.hypot(SUN.x, SUN.z) / SUN.y, top = new THREE.Vector3();
+  const shade = lively && grounded && silhouette(), slant = Math.hypot(SUN.x, SUN.z) / SUN.y, top = new THREE.Vector3();
   if (shade) {
     shade.rotation.y = Math.atan2(-SUN.x, -SUN.z);
     scene.add(shade);

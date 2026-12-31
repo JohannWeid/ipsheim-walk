@@ -1,7 +1,7 @@
 # Ipsheim zu Fuß
 
 Browserspiel: durch den Markt Ipsheim (Mittelfranken) laufen. Sprache mit dem Nutzer: Deutsch.
-Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumlaufen, Autofahren und drei Minispiele (Bierpong, Bärlebolzen, Fritz), mehr nur nach Absprache.
+Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumlaufen, Autofahren und vier Minispiele (Bierpong, Bärlebolzen, Fritz, Gabelstapler), mehr nur nach Absprache.
 
 ## Befehle
     python -m venv .venv && .venv/bin/pip install -r requirements.txt   # Windows: .venv\Scripts\pip
@@ -87,6 +87,11 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumla
   (Meter rechts der Mitte). Neben der Strecke müssen knapp 2 m frei sein, nach Änderungen an Bäumen, Zäunen oder Laternen nachprüfen. Geparkte
   Autos räumt cars.clear für die Dauer des Laufs weg. Die Kamera fährt über stage.carry mit. addRow setzt Hindernisse so, dass die Spur path immer
   zu schaffen ist. Schwierigkeit: PACE, RISE, GRUDGE und die Anteile in addRow. Neues Hindernis: Eintrag in THINGS.
+- Gabelstapler: web/stapler.js, im Hof des Weinguts Hofmann, Modelle in web/forklift.js. Vier Paletten müssen auf den Anhänger, Zeit plus FINE
+  Sekunden je zerbrochene Kiste. Gerechnet wird in Hofkoordinaten (YARD), HOMES, TRAILER, START und HELPER müssen zu winery in
+  tools/landmarks.py passen. stage.open mit drive: true lässt die Autosteuerung an (controls.drive). Gelenkt wird hinten. Eine Taste für die
+  Gabel, option() entscheidet nach der Lage. room() prüft Stapler und Ladung gegen alles, dafür sind die eigenen Hindernisse (OWN) im Spiel
+  abgeschaltet. Schwierigkeit: SOFT, LIMIT, TOP und die Toleranzen in straight, liftable und slotBelow. Der Helfer ist frei erfunden.
 - web/controls.js: Maus und Tastatur oder Touch (linke Hälfte Daumenstick, rechte Hälfte umsehen). Es zählt, womit das
   Startbild angeklickt wird. Im Hochformat ist der Blickwinkel größer. Touch ist nur mit nachgestellten Gesten getestet,
   noch nicht auf einem echten Handy.

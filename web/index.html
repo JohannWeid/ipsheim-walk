@@ -49,6 +49,7 @@
   #game-score i.gone { background:#d9cbb4; }
   #game-score i.ball { width:15px; height:15px; border:0; border-radius:50%; clip-path:none; background:#d9cbb4; }
   #game-score i.wurst { width:26px; height:9px; margin-left:4px; border:0; border-radius:9px 9px 8px 8px; clip-path:none; background:repeating-linear-gradient(105deg,#c4703a 0 6px,#7a3f22 6px 8px); transform:rotate(-14deg); }
+  #game-score i.crate { width:19px; height:15px; margin-left:4px; border:0; border-radius:2px; clip-path:none; background:repeating-linear-gradient(#d9a765 0 4px,#8f6336 4px 5px); }
   #game-score i.good { background:#5aa04c; }
   #game-score i.fair { background:#f2b63f; }
   #game-score i.miss { background:#db4438; }
@@ -63,6 +64,7 @@
   #touch:not([hidden]) ~ #game #game-leave { left:calc(76px + env(safe-area-inset-left)); height:48px; }
   #touch:not([hidden]) ~ #game #game-power { bottom:calc(140px + env(safe-area-inset-bottom)); }
   #touch:not([hidden]) ~ #game #game-help { left:calc(18px + env(safe-area-inset-left)); bottom:calc(66px + env(safe-area-inset-bottom)); transform:none; max-width:min(210px,calc(100vw - 180px)); text-align:left; }
+  .driving #touch:not([hidden]) ~ #game #game-help { bottom:calc(190px + env(safe-area-inset-bottom)); } /* unten links ist der Stick */
   @media (max-height:480px) { #touch:not([hidden]) ~ #game #game-power { bottom:36px; } }
   @media (max-width:640px) { #game-score { top:calc(76px + env(safe-area-inset-top)); } }
 </style>

@@ -118,7 +118,7 @@ export function addCars(scene, { swarm, list }, { camera, gap, wallGap, heightAt
     gap(x, z) {
       let best = Infinity;
       for (const c of list) {
-        if (c === car || Math.abs(c.x - x) > 5 || Math.abs(c.z - z) > 5) continue;
+        if (c === car || c.away || Math.abs(c.x - x) > 5 || Math.abs(c.z - z) > 5) continue;
         for (const d of BODY) best = Math.min(best, Math.hypot(x - c.x - Math.sin(c.yaw) * d, z - c.z - Math.cos(c.yaw) * d) - HALF);
       }
       return best;
@@ -137,10 +137,16 @@ export function addCars(scene, { swarm, list }, { camera, gap, wallGap, heightAt
     /** Räumt die geparkten Autos weg, für die test(x, z) gilt. Liefert eine Funktion, die sie wieder hinstellt. */
     clear(test) {
       const away = list.filter((c) => test(c.x, c.z));
-      for (const c of away) swarm.remove(c.id);
+      for (const c of away) {
+        swarm.remove(c.id);
+        c.away = true;
+      }
       changed();
       return () => {
-        for (const c of away) swarm.place(c.id, { elements: swarm.matrices[c.id] });
+        for (const c of away) {
+          swarm.place(c.id, { elements: swarm.matrices[c.id] });
+          c.away = false;
+        }
         changed();
       };
     },

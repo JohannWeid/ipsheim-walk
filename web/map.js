@@ -21,6 +21,23 @@ const ICONS = {
       c.fill();
     }
   } },
+  fork: { ground: "#8a4a72", draw(c) { // Gabelstapler von der Seite
+    c.fillStyle = "#ffd23e";
+    c.fillRect(-0.62, -0.08, 0.68, 0.4);
+    c.strokeStyle = "#fffaf0";
+    c.lineWidth = 0.11;
+    c.beginPath();
+    for (const [x, y] of [[-0.5, -0.08], [-0.42, -0.56], [0, -0.56], [0.04, -0.08]]) c.lineTo(x, y);
+    c.stroke();
+    c.fillStyle = "#fffaf0";
+    c.fillRect(0.14, -0.62, 0.11, 0.98);
+    c.fillRect(0.14, 0.28, 0.56, 0.1);
+    for (const x of [-0.42, -0.04]) {
+      c.beginPath();
+      c.arc(x, 0.36, 0.17, 0, 6.3);
+      c.fill();
+    }
+  } },
   ball: { ground: "#4f9a48", draw(c) {
     const pentagon = (x, y, r, turn) => {
       c.beginPath();

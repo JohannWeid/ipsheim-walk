@@ -15,7 +15,7 @@ export function createStage({ camera, controls, heightAt, eye, lens }) {
     const { leave: done, back = stand } = view;
     view = null;
     panel.hidden = true;
-    document.body.classList.remove("game");
+    document.body.classList.remove("game", "driving");
     controls.aim(false);
     camera.position.set(back.x, heightAt(back.x, back.z) + eye, back.z);
     if (back.yaw !== undefined) camera.rotation.set(0, back.yaw, 0);
@@ -31,7 +31,7 @@ export function createStage({ camera, controls, heightAt, eye, lens }) {
     /**
      * Beginnt ein Minispiel. x, z und up: Platz der Kamera und ihre Höhe über dem Boden, yaw und pitch: Blickrichtung, room: wie weit
      * man davon abweichen kann, fov: Blickwinkel quer und hochkant, charge: Sekunden bis zur vollen Kraft, help: Hilfe für Maus und Touch,
-     * cross: Fadenkreuz zeigen, leave: wird beim Aufhören aufgerufen, back: wo der Spieler danach steht {x, z, yaw}, sonst dort, wo die Kamera war.
+     * cross: Fadenkreuz zeigen, drive: gelenkt wird wie beim Auto (controls.drive) statt zu zielen, leave: wird beim Aufhören aufgerufen, back: wo der Spieler danach steht {x, z, yaw}, sonst dort, wo die Kamera war.
      */
     open(options) {
       view = options;
@@ -40,11 +40,12 @@ export function createStage({ camera, controls, heightAt, eye, lens }) {
       fromTurn.copy(camera.quaternion);
       stand.set(view.x, heightAt(view.x, view.z) + (view.up ?? eye), view.z);
       look.setFromEuler(new THREE.Euler(view.pitch, view.yaw, 0, "YXZ"));
-      controls.aim(true);
+      controls.aim(!view.drive);
       quit.innerHTML = controls.touching ? "Aufhören" : "<kbd>Q</kbd> Aufhören";
       help.textContent = view.help[controls.touching ? 1 : 0];
       mark.hidden = true;
       document.body.classList.add("game");
+      document.body.classList.toggle("driving", Boolean(view.drive));
       panel.hidden = false;
     },
     /** Mit leerem Text verschwindet die Sprechblase. */

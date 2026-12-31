@@ -52,6 +52,10 @@ Fritz: Vor der Waldstraße 30 sitzt ein blauer Weimaraner. Wer ihn mit E streich
 A und D wechseln die Spur, W springt, S duckt sich (auch Pfeiltasten, auf dem Handy wischen). Bratwürste einsammeln. Beim ersten Rempler
 holt Fritz auf, beim zweiten kurz danach hat er dich.
 
+Gabelstapler: Im Hof des Weinguts Hofmann warten vier Paletten Wein, die auf den Anhänger müssen. W und S fahren, A und D lenken
+(auf dem Handy der linke Daumen), E hebt und senkt die Gabel. Die Uhr läuft, und jede zerbrochene Kiste kostet fünf Sekunden:
+sachte lenken, Gabel beim Fahren unten lassen.
+
 Alle Minispiele sind auf der Karte markiert. Auf der Minikarte zeigt das Zeichen am Rand die Richtung.
 
 ## Veröffentlichen, mit Passwort
