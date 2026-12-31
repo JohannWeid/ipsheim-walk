@@ -525,14 +525,8 @@ export function addStapler(scene, { stage, camera, controls, heightAt, gap, wall
       stage.watch(dt);
 
       // Die Sprechblase hängt am Helfer. Ist er nicht im Bild, steht sie links oben
-      camera.updateMatrixWorld();
-      helper.joints.head.getWorldPosition(head);
-      spot.copy(head).project(camera);
-      if (spot.z > 1 || Math.abs(spot.x) > 0.9 || Math.abs(spot.y) > 0.85) {
-        const tall = Math.tan((camera.fov * Math.PI) / 360) * 4;
-        camera.localToWorld(head.set(-0.95 * tall * camera.aspect, 0.55 * tall, -4));
-        stage.speak(head.x, head.y, head.z, 0);
-      } else stage.speak(head.x, head.y + 0.25, head.z, 0.03);
+      helper.joints.head.getWorldPosition(head).y += 0.25;
+      stage.call(head);
     },
 
     /** Bewegt Helfer und Fahrer, zeichnet den Hof, auch außerhalb des Minispiels. */

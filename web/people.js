@@ -11,8 +11,9 @@ const LIP = 0x8c3a38;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /**
- * Aussehen. hair: drei Töne und die Farbe der kurzen Seiten, style: curls, spikes oder mop. Mit shorts gibt es Trikot und
- * Stutzen, sonst kariertes Hemd und lange Hose. Wer Fell (fur) hat, bekommt die Körperteile aus bear.js.
+ * Aussehen. hair: drei Töne und die Farbe der kurzen Seiten, style: curls, spikes, mop, tails (Zöpfe) oder bun (Dutt). Mit shorts
+ * gibt es Trikot und Stutzen, sonst kariertes Hemd und lange Hose, sleeve: Ärmel in anderer Farbe. style none: keine Haare. gear und
+ * wear sind Funktionen, die Kopf und Oberkörper Teile anziehen (siehe costumes.js). Wer Fell (fur) hat, bekommt die Körperteile aus bear.js.
  */
 export const LOOKS = {
   buddy: { skin: 0xf2bd9a, hair: [0x6e4a30, 0x85593a, 0x9c6e46], sides: 0x5f412c, style: "curls", legs: 0x46597c, shoe: 0xf4eee2 },
@@ -20,6 +21,7 @@ export const LOOKS = {
   blond: { skin: 0xf4c6a4, hair: [0xe0bb62, 0xecca74, 0xd2a950], sides: 0xc39c4c, style: "spikes", jersey: 0xd8473c, trim: 0xfff3e2, shorts: 0xfbf1e4, socks: 0xd8473c, shoe: 0x3a6ea8 },
   cellar: { skin: 0xeab694, hair: [0x9a6a3e, 0xab7848, 0x87592f], sides: 0x7a5230, style: "mop", jersey: 0xf4e6cc, trim: 0xc9b083, legs: 0x5d6a80, shoe: 0x6b4a34 },
   runner: { skin: 0xf0bd98, hair: [0x5a3f2e, 0x6b4c36, 0x7a5840], sides: 0x4f3728, style: "mop", jersey: 0xe2553f, trim: 0xfff3e2, legs: 0x46597c, shoe: 0xfbf1e4 },
+  kid: { skin: 0xf6cba8, hair: [0xb5622e, 0xc4703a, 0xa45526], sides: 0x9a4e22, style: "tails", jersey: 0xf2b63f, trim: 0xfff3e2, legs: 0x3f6fb0, shoe: 0xd8473c },
   dark: { skin: 0xc68a62, hair: [0x2e2320, 0x3b2d28, 0x251c1a], sides: 0x2a201d, style: "curls", jersey: 0x3f8f86, trim: 0xfff3e2, shorts: 0x35354a, socks: 0xfbf1e4, shoe: 0xe2673c },
 };
 
@@ -57,7 +59,7 @@ function cloth(top, bottom, height, y, { sides = 8, flat = 1 } = {}) {
 /** Verformte Kugel. */
 const lump = (m, size, at, hex, detail = 1, options = {}) => m.add(new THREE.IcosahedronGeometry(1, detail).scale(...size), hex, { at, ...options });
 
-function headModel({ skin, hair, sides, style }) {
+function headModel({ skin, hair, sides, style, gear }) {
   const m = new Model(), random = randomizer(12), warm = flush(skin);
   m.rod(0.056, 0.14, [0, -0.01, -0.012], skin, { sides: 8 });
   lump(m, [0.1, 0.13, 0.108], [0, 0.145, 0], skin, 2);
@@ -74,7 +76,7 @@ function headModel({ skin, hair, sides, style }) {
   m.add(grin(0.04, 0.028), LIP, { at: [0, 0.088, 0.09] }).add(grin(0.034, 0.014), 0xfffaf0, { at: [0, 0.087, 0.092] });
   // Haare: kurze Seiten, oben Locken, Stacheln oder ein langer Schopf
   const any = () => hair[Math.floor(random() * 3)];
-  lump(m, [0.107, 0.105, 0.108], [0, 0.17, -0.022], sides, 1);
+  if (style !== "none") lump(m, [0.107, 0.105, 0.108], [0, 0.17, -0.022], sides, 1);
   if (style === "curls") {
     for (let i = 0; i < 46; i++) {
       const a = i * 2.4, r = Math.sqrt((i + 0.5) / 46), x = Math.cos(a) * r * 0.1, z = Math.sin(a) * r * 0.112 + 0.006, size = 0.027 + random() * 0.014;
@@ -87,18 +89,28 @@ function headModel({ skin, hair, sides, style }) {
       const a = i * 2.4, r = Math.sqrt((i + 0.5) / 26), x = Math.cos(a) * r * 0.088, z = Math.sin(a) * r * 0.098;
       m.add(new THREE.ConeGeometry(0.026, 0.08, 4), any(), { at: [x, 0.29 - r * r * 0.05, z + 0.01], turn: [0.35 + z * 5, 0, -x * 6] });
     }
-  } else {
+  } else if (style !== "none") {
     lump(m, [0.117, 0.088, 0.12], [0, 0.222, -0.012], hair[0]);
     for (let i = 0; i < 15; i++) {
       const a = (i / 15) * 6.28, front = Math.sin(a) > 0.5; // vorn kurz, damit das Gesicht frei bleibt
       lump(m, [0.034, front ? 0.032 : 0.056, 0.034], [Math.cos(a) * 0.1, front ? 0.226 : 0.175, Math.sin(a) * 0.104 - 0.012], any(), 0, { turn: [0, a, 0] });
     }
+    if (style === "tails") for (const s of [-1, 1]) {
+      m.ball(0.026, [s * 0.122, 0.222, -0.05], 0xd8473c);
+      lump(m, [0.036, 0.05, 0.036], [s * 0.152, 0.196, -0.056], hair[1], 1, { turn: [0, 0, s * 0.5] });
+      lump(m, [0.028, 0.062, 0.028], [s * 0.17, 0.118, -0.056], hair[2], 1);
+    }
+    if (style === "bun") {
+      lump(m, [0.062, 0.055, 0.062], [0, 0.31, -0.05], hair[1]);
+      lump(m, [0.098, 0.085, 0.05], [0, 0.13, -0.072], hair[2]);
+    }
   }
+  gear?.(m);
   return m.build();
 }
 
 /** Oberkörper ohne Kopf und Arme, Ursprung an der Hüfte. */
-function chestModel({ skin, jersey, trim }) {
+function chestModel({ skin, jersey, trim, wear }) {
   const m = new Model();
   if (jersey === undefined) {
     // Knopfleiste und offener Kragen auf dem karierten Hemd
@@ -111,6 +123,7 @@ function chestModel({ skin, jersey, trim }) {
   const tube = (top, bottom, height) => new THREE.CylinderGeometry(top, bottom, height, 8).rotateY(Math.PI / 8).scale(1, 1, 0.68);
   m.add(tube(0.22, 0.212, 0.5), jersey, { at: [0, 0.25, 0], shade: 0.08 }).add(tube(0.09, 0.22, 0.085), jersey, { at: [0, 0.5425, 0] });
   m.add(tube(0.215, 0.217, 0.045), trim, { at: [0, 0.012, 0] }).add(tube(0.094, 0.1, 0.026), trim, { at: [0, 0.582, 0] });
+  wear?.(m);
   return m.build();
 }
 const hipModel = ({ legs, shorts }) => (shorts === undefined
@@ -125,7 +138,7 @@ function shinModel({ skin, legs, socks, shoe }) {
   else lump(m, [0.058, 0.058, 0.058], [0, 0, 0], skin).rod(0.056, 0.14, [0, -0.07, 0], skin, { top: 0.058, sides: 7 }).rod(0.046, 0.32, [0, -0.27, 0], socks, { top: 0.064, sides: 7 });
   return m.box([0.105, 0.09, 0.27], [0, -0.45, 0.045], shoe).box([0.11, 0.03, 0.28], [0, -0.485, 0.045], 0xc9b9a4).build();
 }
-const sleeveModel = ({ jersey, trim }) => new Model().rod(0.07, 0.25, [0, -0.1, 0], jersey, { top: 0.072, sides: 7 }).rod(0.072, 0.03, [0, -0.235, 0], trim, { sides: 7 }).build();
+const sleeveModel = ({ jersey, trim, sleeve = jersey }) => new Model().rod(0.07, 0.25, [0, -0.1, 0], sleeve, { top: 0.072, sides: 7 }).rod(0.072, 0.03, [0, -0.235, 0], trim, { sides: 7 }).build();
 const forearmModel = ({ skin }) => lump(new Model().rod(0.032, 0.28, [0, -0.115, 0], skin, { top: 0.042, sides: 7 }), [0.04, 0.052, 0.036], [0, -0.285, 0], skin).build();
 
 const humanParts = (look) => ({
@@ -178,6 +191,7 @@ export function addPerson(scene, { x, y, z, yaw, size = 1, lively = false, groun
     return group;
   };
   root.scale.setScalar(size);
+  root.rotation.order = "YXZ";
   const hips = joint(root, 0, HIP, 0), pelvis = joint(hips, 0, 0, 0), chest = joint(pelvis, 0, 0, 0), head = joint(chest, 0, 0.61, 0);
   const parts = look.fur === undefined ? humanParts(look) : bearParts(look), broad = look.fur === undefined ? 1 : 1.25;
   mesh(parts.hips, pelvis);
@@ -212,6 +226,7 @@ export function addPerson(scene, { x, y, z, yaw, size = 1, lively = false, groun
     slide: 0, // seitlich versetzt, in Metern
     lift: 0, // Sprunghöhe
     shown: true,
+    hang: null, // {x, y, z, tip}: Die Hüfte hängt an diesem Punkt statt über dem Boden, tip kippt die ganze Figur um sie nach vorn
     /** Setzt sie um, y ist die Bodenhöhe. */
     move(...to) { [x, y, z, yaw] = to; },
     /** eye ist der Punkt, den sie anschaut. */
@@ -254,6 +269,8 @@ export function addPerson(scene, { x, y, z, yaw, size = 1, lively = false, groun
           hips.position.set(0, down, Math.sin(t) * THIGH + Math.sin(t + bent) * SHIN);
         }
       }
+      root.rotation.x = this.hang ? this.hang.tip : 0;
+      if (this.hang) root.position.copy(hips.position).multiplyScalar(-size).applyEuler(root.rotation).add(this.hang);
       root.updateMatrixWorld();
       if (!shade) return;
       const tall = head.getWorldPosition(top).y - y - this.lift + 0.3 * size, off = this.lift * slant; // im Sprung löst sich der Schatten von den Füßen
@@ -262,4 +279,17 @@ export function addPerson(scene, { x, y, z, yaw, size = 1, lively = false, groun
       shade.updateMatrixWorld();
     },
   };
+}
+
+/** Figur in festen Haltungen, je Haltung ein einziges Netz ohne Gelenke, Ursprung am Boden, Blick nach +z. Für viele Zuschauer auf einmal. */
+export function statues(look, poses, size = 1) {
+  const holder = new THREE.Group(), person = addPerson(holder, { x: 0, y: 0, z: 0, yaw: 0, size, lively: true, grounded: false }, look);
+  person.pace = 1e3;
+  return poses.map((pose) => {
+    const parts = [];
+    person.pose = { yaw: 0, tilt: 0, ...pose };
+    person.update(1, { x: 0, y: 1.6, z: 5 });
+    holder.traverse((part) => part.isMesh && parts.push(part.geometry.clone().applyMatrix4(part.matrixWorld)));
+    return mergeGeometries(parts);
+  });
 }

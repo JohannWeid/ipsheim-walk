@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { addBar } from "./bar.js";
 import { addBolzen, bolzenSolids } from "./bolzen.js";
 import { addBuildings, addSmoke } from "./buildings.js";
 import { addCars } from "./cars.js";
@@ -17,6 +18,7 @@ import { createStage } from "./stage.js";
 import { addStapler, staplerSolids } from "./stapler.js";
 import { addSigns } from "./streets.js";
 import { Culling, addAtmosphere, time } from "./style.js";
+import { addSwing } from "./swing.js";
 import { addTrees } from "./trees.js";
 
 const EYE = 1.7, RADIUS = 0.35, CURB = 0.11;
@@ -141,6 +143,7 @@ async function main() {
   const games = [
     addPong(scene, { stage, camera, controls, heightAt, eye: EYE }), addBolzen(scene, { stage, camera, controls, heightAt }),
     addFritz(scene, { stage, camera, controls, heightAt, cars }), addStapler(scene, { stage, camera, controls, heightAt, gap, wallGap, cars }),
+    addSwing(scene, { stage, camera, controls, heightAt }), addBar(scene, { stage, camera, controls, heightAt }),
   ];
   const updateMap = createMap({ image: mapImage.image, extent, streets, places: games.map((g) => g.place) });
 

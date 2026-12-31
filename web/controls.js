@@ -16,8 +16,8 @@ const TOUCH_HELP = `<p>Tippen zum Loslaufen</p>
 /**
  * Verbindet Startbild und Eingaben mit der Kamera. Liefert active() (nicht in Pause), walk() {forward, side, speed} in
  * Metern pro Sekunde, drive() {gas, steer} von -1 bis 1, pressed() (E oder Knopf seit dem letzten Aufruf),
- * offer(Text) für den Hinweis unten im Bild, aim(an) für ruhiges Zielen ohne Laufen, held() (Maustaste, E, Leertaste
- * oder Knopf ist gedrückt) und in Minispielen moves(): Tastendrücke und Wischer seit dem letzten Aufruf als left, right, up, down.
+ * offer(Text) für den Hinweis unten im Bild, aim(an, Tempo) für ruhiges Zielen ohne Laufen, held() (Maustaste, E, Leertaste
+ * oder Knopf ist gedrückt, mit held(false) ohne Leertaste) und in Minispielen moves(): Tastendrücke und Wischer seit dem letzten Aufruf als left, right, up, down.
  */
 export function createControls(camera, canvas, overlay) {
   const layer = document.getElementById("touch"), stick = document.getElementById("stick"), knob = document.getElementById("knob");
@@ -26,7 +26,7 @@ export function createControls(camera, canvas, overlay) {
   let walkId = null, lookId = null, centerX = 0, centerY = 0, lastX = 0, lastY = 0;
   const button = document.getElementById("action");
   let touching = false, pointer = "mouse", asked = false, offered = "", aiming = false, holding = false;
-  let moves = [], swipe = null; // swipe: Ausgangspunkt und letzte Richtung
+  let moves = [], swipe = null, pace = 1; // swipe: Ausgangspunkt und letzte Richtung, pace: wie schnell sich der Blick dreht
   const active = () => touching || mouse.isLocked;
 
   overlay.innerHTML = `<div class="card"><h1>Ipsheim zu Fuß</h1>${matchMedia("(pointer: coarse)").matches ? TOUCH_HELP : DESKTOP_HELP}</div>`;
@@ -107,7 +107,7 @@ export function createControls(camera, canvas, overlay) {
       knob.style.translate = `${push.x * shown}px ${push.y * shown}px`;
       stick.className = far > 1.25 ? "held running" : "held";
     } else if (e.pointerId === lookId) {
-      const turn = aiming ? TURN * CALM : TURN;
+      const turn = TURN * pace;
       camera.rotation.y -= (e.clientX - lastX) * turn;
       camera.rotation.x = Math.max(-1.5, Math.min(1.5, camera.rotation.x - (e.clientY - lastY) * turn));
       lastX = e.clientX;
@@ -160,10 +160,10 @@ export function createControls(camera, canvas, overlay) {
     button.hidden = !next;
     button.innerHTML = touching ? next : `<kbd>E</kbd> ${next}`;
   }
-  function aim(on) {
+  function aim(on, calm = CALM) {
     release();
     aiming = on;
-    mouse.pointerSpeed = on ? CALM : 1;
+    mouse.pointerSpeed = pace = on ? calm : 1;
     layer.classList.toggle("aiming", on);
   }
   function takeMoves() {
@@ -171,6 +171,6 @@ export function createControls(camera, canvas, overlay) {
     moves = [];
     return list;
   }
-  const held = () => active() && (holding || keys.has("KeyE") || keys.has("Space"));
+  const held = (space = true) => active() && (holding || keys.has("KeyE") || (space && keys.has("Space")));
   return { active, walk, drive, pressed, offer, aim, held, moves: takeMoves, get touching() { return touching; } };
 }

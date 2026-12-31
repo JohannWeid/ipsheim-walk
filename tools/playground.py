@@ -250,14 +250,14 @@ def carousel(k):
 
 
 def swing(k, at, turn, seats, wide, high, color, frame, seat=RUBBER):
-    """Schaukel. frame: "legs" mit schrägen Beinen, "gate" mit zwei Pfosten."""
+    """Schaukel. frame: "legs" mit schrägen Beinen, "gate" mit zwei Pfosten. Ohne seat fehlen die Sitze, die zeichnet dann web/swing.js."""
     s, half = Spot(k, at, turn), wide / 2
     s.beam((-half, high, 0), (half, high, 0), 0.1, color, round_=True)
     for u in np.linspace(-half, half, seats + 1) if frame == "legs" else (-half, half):
         for v in (-0.85, 0.85) if frame == "legs" else (0,):
             s.beam((u, -0.2, v), (u, high, 0), 0.1 if frame == "legs" else 0.13, color, round_=True)
             k.solids.append([*(float(c) for c in s.at(u, v)), 0.12])
-    for i in range(seats):
+    for i in range(seats if seat else 0):
         u, back = -half + wide * (i + 0.5) / seats, 0.22 * (-1) ** i
         for side in (-0.21, 0.21):
             s.beam((u + side, high, 0), (u + side, 0.5, back), 0.025, STEEL, round_=True)
@@ -329,7 +329,7 @@ def play_area(k):
     fort(k)
     cable_ride(k)
     carousel(k)
-    swing(k, SWINGS, 0.45, 2, 3.6, 2.45, (132, 158, 172), "legs")
+    swing(k, SWINGS, 0.45, 2, 3.6, 2.45, (132, 158, 172), "legs", None)
     swing(k, TODDLER, 0.2, 1, 1.5, 2.15, GREEN, "gate", RED)
     for spec in RIDERS:
         rider(k, *spec)

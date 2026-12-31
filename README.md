@@ -15,7 +15,8 @@ Bushäuschen, Grabsteine und alle übrigen Kleinteile. Sie stehen nach Regeln do
 nicht das wirkliche Aussehen der Grundstücke. Dem Original nachempfunden sind nur das Weingut Hofmann und die Häuser rund um die
 Minispiele: Kaubenheimer Straße um Nr. 11, Waldstraße 13, 28 und 30 mit der Friedhofskirche sowie die Festhalle am Kuhwasen
 mit dem Spielplatz daneben (Ritterburg, kleine Burg, Seilbahn, Karussell und Schaukeln).
-Auch dort sind Pflanzen, Rückseiten und Kleinigkeiten frei ergänzt. Die Straßennamen kommen aus den amtlichen Adressen,
+Auch dort sind Pflanzen, Rückseiten und Kleinigkeiten frei ergänzt, und in der Festhalle ist der Saal echten Ansichten nachempfunden, Bühne,
+Bar und Halloween-Schmuck sind erfunden. Die Straßennamen kommen aus den amtlichen Adressen,
 die Schilder an den Häusern sind frei platziert.
 
 ## Starten
@@ -56,6 +57,16 @@ holt Fritz auf, beim zweiten kurz danach hat er dich.
 Gabelstapler: Im Hof des Weinguts Hofmann warten vier Paletten Wein, die auf den Anhänger müssen. W und S fahren, A und D lenken
 (auf dem Handy der linke Daumen), E hebt und senkt die Gabel. Die Uhr läuft, und jede zerbrochene Kiste kostet fünf Sekunden:
 sachte lenken, Gabel beim Fahren unten lassen.
+
+Schaukelspringen: Auf dem Spielplatz am Kuhwasen schaukelt ein Kind und will wissen, wer weiter springt. Linke Taste oder E halten, solange
+es nach vorn geht, beim Zurückschwingen loslassen. W springt ab, kurz vor dem Boden nochmal drücken heißt sauber landen.
+Auf dem Handy den Knopf halten und zum Abspringen nach oben wischen. Drei Sprünge, der weiteste zählt.
+
+Geisterstunde: In der Festhalle ist Halloween-Party, hinein geht es am Haupteingang, und du stehst hinter der Bar. Hahn ansehen, Maustaste
+halten, am blauen Strich loslassen, dann den Gast mit der passenden Blase ansehen und klicken. Es geht auch ohne Maus: A und D wechseln das
+Ziel, S geht zu den Hähnen, W zu den Gästen, Leertaste zapft und schenkt aus. Bekommt DJ Rippchen Durst, reichst du ihm sein Getränk durch:
+Dann kommt der Drop und das Trinkgeld zählt doppelt. Sonst macht er die Musik aus, und es gibt nur die Hälfte. 100 Sekunden Zeit, die
+Uhr läuft ab dem ersten Zapfen. Hier gibt es Musik, T schaltet sie aus.
 
 Alle Minispiele sind auf der Karte markiert. Auf der Minikarte zeigt das Zeichen am Rand die Richtung.
 

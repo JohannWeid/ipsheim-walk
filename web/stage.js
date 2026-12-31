@@ -6,7 +6,7 @@ const element = (name) => document.getElementById(`game-${name}`);
 /** eye ist die Augenhöhe beim Laufen, lens() stellt den normalen Blickwinkel wieder her. */
 export function createStage({ camera, controls, heightAt, eye, lens }) {
   const panel = document.getElementById("game"), bubble = element("say"), help = element("help"), power = element("power"), [fill, mark] = power.children;
-  const cross = element("cross"), quit = element("leave"), score = element("score");
+  const cross = element("cross"), curtain = element("curtain"), quit = element("leave"), score = element("score"), sound = element("sound");
   const from = new THREE.Vector3(), stand = new THREE.Vector3(), fromTurn = new THREE.Quaternion(), look = new THREE.Quaternion(), point = new THREE.Vector3();
   let view = null, glide = 0, armed = false, charging = false, charge = 0;
 
@@ -22,16 +22,22 @@ export function createStage({ camera, controls, heightAt, eye, lens }) {
     lens();
     done();
   }
+  const tone = (loud) => (sound.innerHTML = `${controls.touching ? "" : "<kbd>T</kbd> "}Musik ${loud ? "aus" : "an"}`);
   quit.onclick = leave;
+  sound.onclick = () => tone(view.sound());
   addEventListener("keydown", (e) => {
     if (e.code === "KeyQ" && controls.active()) leave();
+    if (e.code === "KeyT" && view?.sound && controls.active()) sound.onclick();
   });
 
   return {
+    leave,
+    /** Kurz dunkel, für Türen und Szenenwechsel. */
+    blink: () => curtain.animate([{ opacity: 1 }, { opacity: 1, offset: 0.25 }, { opacity: 0 }], 520),
     /**
      * Beginnt ein Minispiel. x, z und up: Platz der Kamera und ihre Höhe über dem Boden, yaw und pitch: Blickrichtung, room: wie weit
      * man davon abweichen kann, fov: Blickwinkel quer und hochkant, charge: Sekunden bis zur vollen Kraft, help: Hilfe für Maus und Touch,
-     * cross: Fadenkreuz zeigen, drive: gelenkt wird wie beim Auto (controls.drive) statt zu zielen, leave: wird beim Aufhören aufgerufen, back: wo der Spieler danach steht {x, z, yaw}, sonst dort, wo die Kamera war.
+     * cross: Fadenkreuz zeigen, calm: Tempo des Blicks (1 = wie beim Laufen), low: Hilfe oben und Knopf am unteren Rand, weil das Wichtige unten im Bild liegt, sound: schaltet die Musik um und liefert, ob sie zu hören ist (loud: ist sie es am Anfang), drive: gelenkt wird wie beim Auto (controls.drive) statt zu zielen, leave: wird beim Aufhören aufgerufen, back: wo der Spieler danach steht {x, z, yaw}, sonst dort, wo die Kamera war.
      */
     open(options) {
       view = options;
@@ -40,8 +46,11 @@ export function createStage({ camera, controls, heightAt, eye, lens }) {
       fromTurn.copy(camera.quaternion);
       stand.set(view.x, heightAt(view.x, view.z) + (view.up ?? eye), view.z);
       look.setFromEuler(new THREE.Euler(view.pitch, view.yaw, 0, "YXZ"));
-      controls.aim(!view.drive);
+      controls.aim(!view.drive, view.calm);
       quit.innerHTML = controls.touching ? "Aufhören" : "<kbd>Q</kbd> Aufhören";
+      panel.classList.toggle("low", Boolean(view.low));
+      sound.hidden = !view.sound;
+      if (view.sound) tone(view.loud);
       help.textContent = view.help[controls.touching ? 1 : 0];
       mark.hidden = true;
       document.body.classList.add("game");
@@ -69,6 +78,13 @@ export function createStage({ camera, controls, heightAt, eye, lens }) {
       armed = charging = false;
     },
     forget() { mark.hidden = true; },
+    /** Balken von Hand stellen (0 bis 1), limit ist der Strich. Ohne Wert verschwindet er. */
+    gauge(value, limit) {
+      power.hidden = value === undefined;
+      fill.style.width = `${(value ?? 0) * 100}%`;
+      mark.hidden = limit === undefined;
+      if (limit !== undefined) mark.style.left = `${limit * 100}%`;
+    },
 
     /** Kamera zum Platz führen, danach den Blick in Grenzen halten. */
     watch(dt) {
@@ -114,6 +130,15 @@ export function createStage({ camera, controls, heightAt, eye, lens }) {
       point.set(x, y, z).project(camera);
       bubble.style.left = `${Math.max(20, Math.min(innerWidth - bubble.offsetWidth - 12, (point.x / 2 + 0.5) * innerWidth + 24 + innerHeight * aside))}px`;
       bubble.style.top = `${Math.min(innerHeight - bubble.offsetHeight - 12, (0.5 - point.y / 2) * innerHeight)}px`;
+    },
+    /** Wie speak, für Spiele mit bewegter Kamera: Ist der Punkt nicht im Bild, steht die Sprechblase links oben. */
+    call(at, aside = 0.03) {
+      camera.updateMatrixWorld();
+      point.copy(at).project(camera);
+      if (point.z < 1 && Math.abs(point.x) < 0.9 && Math.abs(point.y) < 0.85) return this.speak(at.x, at.y, at.z, aside);
+      const tall = Math.tan((camera.fov * Math.PI) / 360) * 4;
+      camera.localToWorld(point.set(-0.95 * tall * camera.aspect, 0.55 * tall, -4));
+      this.speak(point.x, point.y, point.z, 0);
     },
   };
 }

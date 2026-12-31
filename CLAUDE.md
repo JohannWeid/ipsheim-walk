@@ -1,7 +1,7 @@
 # Ipsheim zu Fuß
 
 Browserspiel: durch den Markt Ipsheim (Mittelfranken) laufen. Sprache mit dem Nutzer: Deutsch.
-Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumlaufen, Autofahren und vier Minispiele (Bierpong, Bärlebolzen, Fritz, Gabelstapler), mehr nur nach Absprache.
+Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumlaufen, Autofahren und sechs Minispiele (Bierpong, Bärlebolzen, Fritz, Gabelstapler, Schaukelspringen, Geisterstunde), mehr nur nach Absprache.
 
 ## Befehle
     python -m venv .venv && .venv/bin/pip install -r requirements.txt   # Windows: .venv\Scripts\pip
@@ -77,11 +77,13 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumla
   wird die Instanz aus dem Swarm genommen und ein eigenes Netz gezeichnet, beim Aussteigen steht sie am neuen Platz.
   Geparkte Autos sind Hindernisse über cars.gap, nicht über solids. Der fahrende Wagen hat statt Schattenkarte einen Fleck.
   Kein Verkehr, keine Schäden, nach dem Neuladen steht alles wieder am alten Platz.
-- Minispiele: Kein eigener Raum, die Kamera fährt an einen festen Platz (SPOT in Spielkoordinaten, also vom Startpunkt in config.json
+- Minispiele: Kein eigener Raum (Ausnahme: die Festhalle von innen), die Kamera fährt an einen festen Platz (SPOT in Spielkoordinaten, also vom Startpunkt in config.json
   abhängig). web/stage.js ist das gemeinsame Gerüst (Kamerafahrt, Kraftbalken, Sprechblase, Aufhören). Ein Spiel liefert place, playing,
   near, start, prompt, play, update und wenn gewünscht greet (Text statt "Ansprechen") und steht in games in main.js.
 - Figuren: web/people.js, Aussehen in LOOKS, Haltung über person.pose (Winkel wie in REST). lively = Silhouette am Boden statt
-  Schattenkarte, denn die in jedem Bild neu zu rechnen kostet 8 ms. Frei gestaltet: keine Fotos und keine Namen ins Repo.
+  Schattenkarte, denn die in jedem Bild neu zu rechnen kostet 8 ms. person.hang hängt die Figur an der Hüfte auf (Schaukel, Flug),
+  statues() backt eine Figur in mehreren festen Haltungen zu Netzen für viele Zuschauer. Verkleidungen stehen in web/costumes.js und hängen über
+  gear (Kopf) und wear (Oberkörper) am Aussehen. Frei gestaltet: keine Fotos und keine Namen ins Repo.
 - Bierpong: web/pong.js, vor der Kaubenheimer Straße 11. Gerechnet wird in Tischkoordinaten, launch() liefert den Wurf, der genau am
   Ziel landet. Schwierigkeit: SKILL, CHARGE, REACH.
 - Bärlebolzen (nach dem Klassiker Arschbolzen): web/bolzen.js, am südlichen Tor des Trainingsplatzes am Kuhwasen. Im Tor steht Bärle, ein
@@ -98,6 +100,19 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumla
   tools/landmarks.py passen. stage.open mit drive: true lässt die Autosteuerung an (controls.drive). Gelenkt wird hinten. Eine Taste für die
   Gabel, option() entscheidet nach der Lage. room() prüft Stapler und Ladung gegen alles, dafür sind die eigenen Hindernisse (OWN) im Spiel
   abgeschaltet. Schwierigkeit: SOFT, LIMIT, TOP und die Toleranzen in straight, liftable und slotBelow. Der Helfer ist frei erfunden.
+- Schaukelspringen: web/swing.js, auf der Doppelschaukel des Spielplatzes gegen ein Kind. SPOT muss zu SWINGS in tools/playground.py passen, die
+  Sitze zeichnet das Spiel (swing ohne seat). Halten = Schwung, nach oben = Absprung, kurz vor dem Boden nochmal drücken = Landung.
+  Schwierigkeit: PUSH, BOOST, CLEAN (Zeitfenster der Landung), RIVAL (Weiten des Kindes).
+- Geisterstunde: web/bar.js (Ablauf) und web/hall.js (Saal), Eingang an der Haupttür der Festhalle. Halloween-Party, der Spieler steht hinter der
+  Bar. Nach Ansichten: Dach mit Leimbindern, Fensterbänder mit blauen Rahmen, graue Latten, Körbe, Ringe, Uhr, blaues Licht. Erfunden: Lage und
+  Aussehen der Bar, Bühne, Schmuck, Gäste und DJ Rippchen. Der Saal entsteht erst beim ersten Betreten und liegt
+  am echten Platz auf einer eigenen Ebene (LAYER, camera.layers) mit eigenem Licht: Drinnen wird nur er gezeichnet, draußen nie. Neues im Saal
+  braucht deshalb hall.settle(). Gerechnet wird in Saalkoordinaten (HALL), der Spieler steht fest (STAND).
+  Ziel ist, was der Mitte des Bilds am nächsten liegt (aims, AIM), option() entscheidet, was der Druck tut. Die Uhr startet mit dem ersten Zapfen.
+  mode (groove, rise, drop, stop) steuert Musik, Licht, Menge und Trinkgeld zugleich.
+  Schwierigkeit: flow in DRINKS, NICE und FAIR (Füllstand), EVERY, PATIENCE, TWICE, THIRST und DRY (Durst des DJs).
+- Musik: web/music.js, nur in der Geisterstunde, selbst geschrieben und im Browser erzeugt (WebAudio), keine Tondateien. beat ist der Takt, nach dem
+  Licht und Menge gehen, er läuft auch ohne Ton weiter. Ausschalten über sound in stage.open (Knopf und Taste T).
 - web/controls.js: Maus und Tastatur oder Touch (linke Hälfte Daumenstick, rechte Hälfte umsehen). Es zählt, womit das
   Startbild angeklickt wird. Im Hochformat ist der Blickwinkel größer. Touch ist nur mit nachgestellten Gesten getestet,
   noch nicht auf einem echten Handy.

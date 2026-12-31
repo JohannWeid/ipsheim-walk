@@ -21,6 +21,38 @@ const ICONS = {
       c.fill();
     }
   } },
+  pumpkin: { ground: "#5a3f86", draw(c) { // Kürbis mit Gesicht
+    c.fillStyle = "#6f9f4c";
+    c.fillRect(-0.09, -0.74, 0.18, 0.3);
+    c.fillStyle = "#f0842a";
+    for (const x of [-0.34, 0.34, 0]) {
+      c.beginPath();
+      c.ellipse(x, 0.08, 0.36, 0.54, 0, 0, 6.3);
+      c.fill();
+    }
+    c.fillStyle = "#3a2433";
+    for (const points of [[[-0.36, 0.02], [-0.22, -0.24], [-0.08, 0.02]], [[0.36, 0.02], [0.22, -0.24], [0.08, 0.02]], [[-0.42, 0.18], [-0.2, 0.28], [-0.1, 0.18], [0.1, 0.28], [0.2, 0.18], [0.42, 0.18], [0.2, 0.46], [-0.2, 0.46]]]) {
+      c.beginPath();
+      for (const [x, y] of points) c.lineTo(x, y);
+      c.fill();
+    }
+  } },
+  swing: { ground: "#4f8a4c", draw(c) { // Schaukel im Gestell
+    c.strokeStyle = "#fffaf0";
+    c.lineWidth = 0.13;
+    c.beginPath();
+    for (const [x, y] of [[-0.62, 0.55], [-0.4, -0.5], [0.4, -0.5], [0.62, 0.55]]) c.lineTo(x, y);
+    c.stroke();
+    c.lineWidth = 0.07;
+    c.beginPath();
+    for (const [a, b] of [[-0.16, 0.06], [0.12, 0.34]]) {
+      c.moveTo(a, -0.5);
+      c.lineTo(b, 0.28);
+    }
+    c.stroke();
+    c.fillStyle = "#ffd23e";
+    c.fillRect(-0.02, 0.24, 0.46, 0.13);
+  } },
   fork: { ground: "#8a4a72", draw(c) { // Gabelstapler von der Seite
     c.fillStyle = "#ffd23e";
     c.fillRect(-0.62, -0.08, 0.68, 0.4);
