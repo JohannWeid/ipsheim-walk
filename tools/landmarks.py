@@ -14,13 +14,14 @@ import random
 
 import numpy as np
 from scipy import ndimage
+from scipy.spatial import cKDTree
 
 from facades import (ARCHED, BAND, BLUE, BROWN, DOOR, GARAGE, GLASS, MUNTIN, NARROW, PLANKS, ROLLER, SHUTTER, SMALL, WHITE, WINDOW, facades_of)
 from ground import field_from_mask, height_on
 from surface import MATERIALS
 
 ANCHOR = np.array([607279.0, 5487048.0])
-BOX, ROD, LEAF, RING = range(4)  # Formen wie in web/landmarks.js
+BOX, ROD, LEAF, RING, ROOF = range(5)  # Formen wie in web/landmarks.js
 
 OX, OAK, DARK, SLATE = (142, 56, 46), (112, 74, 54), (74, 58, 52), (82, 88, 96)
 STONE, CONCRETE, STEEL, CREAM = (206, 180, 140), (188, 184, 176), (176, 182, 188), (250, 246, 236)
@@ -119,7 +120,13 @@ FRONTS = {
     ("1672325", 326, 17): [],
     ("1672325", 236): row(BLUE, tuple(np.arange(2.2, 27, 2.95)), 1.0, 1.5, 2.3),
     ("1672325", 146): [*row(BLUE, (4.4, 8.5, 12.6), 4.7, 1.5, 1.5)],
-    ("1672325", 56): row(BLUE, tuple(np.arange(2.6, 40, 4.0)), 1.0, 1.3, 1.6),
+    ("1672325", 146, 8.33): row(BLUE, (1.7, 4.15, 6.6), 1.15, 1.3, 1.6),
+    ("1672325", 146, 6.22): [*row(BLUE, (1.05, 5.15), 1.15, 0.75, 1.6), (GLASS, 3.1, 0.3, 1.9, 2.3, WHITE)],
+    ("1672325", 146, 8.65): row(BLUE, (1.9, 4.4, 6.9), 1.15, 1.3, 1.6),
+    ("1672325", 236, 5.38): row(BLUE, (1.6, 3.8), 1.15, 1.3, 1.6),
+    ("1672325", 236, 7.99): row(BLUE, (1.5, 4.0, 6.5), 1.15, 1.3, 1.6),
+    ("1672325", 236, 2.12): [], ("1672325", 56, 2.12): [],
+    ("1672325", 56): [*row(BLUE, tuple(np.arange(2.6, 40, 4.0)), 1.0, 1.3, 1.6), *row(DOOR, (12.6, 28.6), 0.12, 1.15, 2.2, (74, 110, 168))],
     ("1672494", 60): [], ("1672494", 330): [(PLANKS, 3.0, 0.0, 1.0, 2.05, (110, 146, 104))],
     ("1672494", 240): [(PLANKS, 2.2, 0.0, 1.0, 2.05, (110, 146, 104)), *row(BROWN, (5.2, 8.4), 1.1, 1.2, 1.0)],
     ("1672493", 125): [(PLANKS, 6.6, 0.3, 1.0, 2.05, (110, 146, 104))], ("1672493", 305): [*row(BROWN, (2.4, 5.7), 1.2, 1.3, 0.9)],
@@ -132,8 +139,10 @@ WEST_YARD = [(-257.4, 141.5), (-254.8, 129.9), (-228.2, 135), (-229.3, 140), (-2
 FORECOURT = [(254.2, 250.2), (264.6, 257.4), (270, 249.2), (257.6, 240.6), (254.6, 245.6)]  # Vorplatz Waldstraße 30
 CLEARED = [WEST_YARD, [(-88.6, -375.5), (-93, -384.5), (-96.5, -392.5), (-108, -392), (-104, -380), (-92, -377)], FORECOURT]  # hier nichts Erfundenes, auch keine Büsche
 PLANTS, FIXED = ("bush", "hedge"), ("lamp", "rock", "net", "railing", "mast")  # FIXED bleibt überall stehen
+LOOSE = ("bench", "bin", "planter", "pot", "flowers", "bed", "parasol", "gnome", "laundry", "woodpile", "swing", "slide", "sandbox", "rock", "lamp", "townsign")  # weicht einem Stamm
 TRELLIS = [(-80, -359.5), (-76, -358.5), (-71.5, -339.5), (-74.5, -339)]  # vor Haus 7 ein Jägerzaun statt des erfundenen Lattenzauns
-PAVED = [([*WEST_YARD[:5], (-239, 145.2)], "paving"), (FORECOURT, "concrete")]  # im Luftbild von Bäumen und Schatten verdeckt
+HALL_FRONT = [(282.8, -136.4), (289, -141.2), (293.2, -147), (297, -147.4), (301, -144.2), (298.6, -141.6), (296.4, -142.4), (291.4, -139.4), (287.6, -137.2)]  # Vorplatz der Festhalle
+PAVED = [([*WEST_YARD[:5], (-239, 145.2)], "paving"), (FORECOURT, "concrete"), (HALL_FRONT, "paving")]  # im Luftbild von Bäumen und Schatten verdeckt
 
 
 def angle_of(heading):
@@ -685,6 +694,20 @@ def sports_ground(k):
         side.box(u - 0.8, u + 0.8, 0.45, 1.0, 0, 0.05, CREAM)
     for u in np.arange(0.7, 28, 2.95):
         side.box(u - 0.09, u + 0.09, 0.2, 3.5, 0, 0.07, blue)
+    door = k.wall("1672325", 326, 3.63)  # Haupteingang
+    door.sign("letters", "FESTHALLE", 1.8, 2.85, 2.9, 0.42, 0.05)
+    k.wall("1672325", 326, 15.6).bed(0.3, 8.4, 1.0, [ROSE, None, GERANIUM, VIOLET, None], 0.5)
+    back = k.wall("1672325", 146, 6.22)  # Seiteneingang mit Vordach
+    back.box(1.75, 4.45, 2.78, 2.9, 0, 1.5, blue)
+    for u in (1.85, 4.35):
+        back.rod(u, 1.4, 0.1, 2.8, 0.1, blue)
+        k.solids.append([*(float(v) for v in back.at(u, 1.4)), 0.12])
+    long = k.wall("1672325", 56)  # Straßenseite: Vordächer über den Nebentüren, dazu Fallrohre
+    for u in (12.6, 28.6):
+        long.box(u - 0.9, u + 0.9, 2.5, 2.6, 0, 1.0, blue)
+        long.box(u - 0.8, u + 0.8, -0.2, 0.12, 0, 0.9, CONCRETE)
+    for u in (0.35, 20.6, long.width - 0.35):
+        long.rod(u, 0.09, 0, 3.55, 0.1, blue)
     # Hütten: Holzschalung
     for name, tone in (("1672494", (150, 106, 74)), ("1672493", (164, 118, 82))):
         for f in k.houses[name]["fronts"]:
@@ -696,10 +719,13 @@ def sports_ground(k):
 PLACES = [(winery, "1644616"), (pong_corner, "1672348"), (fritz_home, "1671843"), (sports_ground, "1672325")]
 
 
-def write_landmarks(w, out):
-    """Schreibt landmarks.bin (je Teil: Form, x, y, z, Drehung, Neigung, Breite, Höhe, Tiefe, Farbe) und landmarks.json (Schilder, Hindernisse)."""
+def write_landmarks(w, out, more=()):
+    """Schreibt landmarks.bin (je Teil: Form, x, y, z, Drehung, Neigung, Breite, Höhe, Tiefe, Farbe) und landmarks.json (Schilder, Hindernisse).
+
+    more: weitere Orte wie in PLACES.
+    """
     kit = Kit(w)
-    for build, house in PLACES:
+    for build, house in [*PLACES, *more]:
         if house in kit.houses:
             build(kit)
     shift = ANCHOR - np.array(w["origin"][:2])
@@ -735,8 +761,11 @@ def tidy(rows, w, kinds):
     names, points = np.array(kinds)[rows[:, 3].astype(int)], (rows[:, :2] - ANCHOR) * (1, -1)
     drop, plant, solids = np.zeros(len(rows), bool), np.isin(names, PLANTS), np.array(w["landmarks"].solids).reshape(-1, 3)
     houses = w["landmarks"].houses
-    for ring in CLEARED if houses else []:
+    for ring in [*CLEARED, *w["cleared"]] if houses else []:
         drop |= inside(points, ring)
+    if len(w["shifted"]):  # Stämme, die erst nach dem Aufstellen der Kleinteile vom Weg gerückt sind
+        reach, _ = cKDTree(w["shifted"]).query(rows[:, :2])
+        drop |= (reach < 0.7) & np.isin(names, LOOSE)
     for name, *which in FRONTS:
         front = front_of(houses[name], *which) if name in houses else None
         if front is None:

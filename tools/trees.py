@@ -8,6 +8,7 @@ from scipy.spatial import cKDTree
 RES = 2  # Rasterzellen pro Meter
 MIN_HEIGHT, MAX_HEIGHT = 2.5, 45.0
 MIN_RADIUS, MAX_RADIUS = 0.8, 7.0
+MAX_SHIFT = 5.0  # so weit darf ein Stamm rücken
 
 
 def mosaic(bbox, tiles):
@@ -117,3 +118,31 @@ def find_trees(bbox, height, ground, polygons, rgb, green):
     trees = np.column_stack([e0 + (cols + 0.5) / RES, n1 - (rows + 0.5) / RES, ground[rows, cols], tall,
                              np.minimum(radius, MAX_RADIUS), color])
     return trees[keep]
+
+
+def clear_ways(trees, ways, water, blocked, bbox, ground):
+    """Rückt Stämme von Wegen und aus dem Wasser an den Rand.
+
+    Ein Baum steht zunächst unter seinem Kronengipfel. Hängt die Krone über einen Weg, stünde er mitten darauf.
+    ways: Abstand zum nächsten Weg in m (innen negativ). water: ebenso zum Wasser, am Ufer darf ein Stamm stehen.
+    blocked: Zellen, in die kein Stamm rücken soll (Häuser, Höfe). ground: Geländehöhe. Alle mit RES Zellen pro Meter.
+    Wer in der Nähe keinen Platz findet oder dort auf einen anderen Stamm träfe, fällt weg.
+    """
+    if not len(trees):
+        return trees
+    e0, n1 = bbox[0], bbox[3]
+    row, col = ((n1 - trees[:, 1]) * RES).astype(int), ((trees[:, 0] - e0) * RES).astype(int)
+    stuck = (ways[row, col] < 0.45) | (water[row, col] < -0.5)
+    spots = np.argwhere(~blocked & (ways >= 0.7) & (water >= -0.3))
+    away, spot = cKDTree(spots).query(np.column_stack([row, col])[stuck], distance_upper_bound=MAX_SHIFT * RES)
+    out, index = trees.copy(), np.flatnonzero(stuck)
+    free = ~stuck
+    for k in np.argsort(away, kind="stable"):
+        if not np.isfinite(away[k]):
+            continue
+        i, (r, c) = index[k], spots[spot[k]]
+        e, n = e0 + (c + 0.5) / RES, n1 - (r + 0.5) / RES
+        room = np.hypot(*(out[free, :2] - (e, n)).T).min(initial=99)
+        if room > min(1.6, 0.6 * trees[i, 4] + 0.4):
+            out[i, :3], free[i] = (e, n, ground[r, c]), True
+    return out[free]

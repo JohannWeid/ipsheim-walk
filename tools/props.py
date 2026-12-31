@@ -39,7 +39,7 @@ class Stage:
         self.fields["house"] = np.where(w["built"], -1.0, ndimage.distance_transform_edt(~w["built"]) / self.grid.res).astype(np.float32)
         self.taken, self.turf = np.zeros(self.grid.shape, bool), np.zeros(self.grid.shape, bool)
         self.rows = []
-        self.trees = cKDTree(w["trees"][:, :2]) if len(w["trees"]) else cKDTree(np.zeros((1, 2)))
+        self.trees = cKDTree(w["peaks"][:, :2]) if len(w["peaks"]) else cKDTree(np.zeros((1, 2)))
 
     def at(self, name, e, n):
         return self.fields[name][self.grid.cell(e, n)]
@@ -570,6 +570,6 @@ def place_props(w, openings, out):
     h = height_on(w["surface"], w["bbox"], quads[..., 0], quads[..., 1]) + 0.02
     q = np.stack([quads[..., 0] - origin[0], h - origin[2], origin[1] - quads[..., 1]], axis=-1)
     q[:, [0, 1, 2, 0, 2, 3]].reshape(-1, 3).astype("<f4").tofile(out / "dashes.bin")
-    s.fields = {**s.fields, "paved": w["paving"]}  # erst hier, damit alles Übrige an seinem Platz bleibt
+    s.fields = {**s.fields, "paved": w["paving"], "path": w["paths"]}  # erst hier, damit alles Übrige an seinem Platz bleibt
     Image.fromarray(plants(s)).save(out / "plants.png")
     return prune(np.array(s.rows).reshape(-1, 9))

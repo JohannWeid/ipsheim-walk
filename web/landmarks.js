@@ -7,10 +7,10 @@ import { leafBall } from "./trees.js";
 const FIELDS = 10; // Form, x, y, z (Mitte), Drehung um die Hochachse, Neigung in der Ansicht, Breite, Höhe, Tiefe, Farbe als 0xrrggbb
 const CELL = 70, FAR = 420; // Meter
 
-/** Einheitskörper, Reihenfolge wie in tools/landmarks.py: Kasten, Rundstab, Laub, Ring. */
+/** Einheitskörper, Reihenfolge wie in tools/landmarks.py: Kasten, Rundstab, Laub, Ring, Spitzdach. */
 const SHAPES = [
   new THREE.BoxGeometry(1, 1, 1), new THREE.CylinderGeometry(0.5, 0.5, 1, 7), leafBall(5, 0, [0, 0, 0], [0.52, 0.52, 0.52]),
-  new THREE.TorusGeometry(0.46, 0.04, 6, 22),
+  new THREE.TorusGeometry(0.46, 0.04, 6, 22), new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1, true).rotateY(Math.PI / 4),
 ].map((g) => (g.index ? g.toNonIndexed() : g).attributes.position.array);
 const LEAFY = 2;
 
@@ -63,6 +63,14 @@ const SIGNS = {
     }
     c.fillStyle = "#fffaf0";
     lines(c, text, w * 0.08, h * 0.08, w * 0.84, h * 0.56);
+  },
+  play: (c, w, h, text) => {
+    c.fillStyle = "#fffaf0";
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = "#4f8a4c";
+    c.fillRect(10, 10, w - 20, h - 20);
+    c.fillStyle = "#fffaf0";
+    lines(c, text, 30, h * 0.12, w - 60, h * 0.76);
   },
   inn: (c, w, h, text) => {
     c.fillStyle = "#8a6248";

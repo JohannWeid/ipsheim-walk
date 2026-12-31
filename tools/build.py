@@ -19,12 +19,13 @@ from facades import ROOF_RES, Site, build_facades, kind_of, raster_at, roof_rast
 from ground import Grid, base_color, build_fields, find_solar, number_fields, surface_heights, write_ground
 from landmarks import LOOKS, carve, pave, remodel, tidy, write_landmarks
 from landuse import read_axes, read_land_use
+from playground import FREE, add_grounds, keep_clear, play_area
 from props import KINDS, place_props
 from roofs import dress_roof, tile_color
-from sport import color_ground, no_masts, open_path, write_sport
+from sport import color_ground, no_masts, open_path, present, write_sport
 from streets import build_streets, split_address
 from surface import read_ground, read_materials
-from trees import RES, find_trees, greenness, growth, mosaic
+from trees import RES, clear_ways, find_trees, greenness, growth, mosaic
 
 GML = "{http://www.opengis.net/gml}"
 BRIDGE = "53001_1800"  # Gebäudefunktion "Brücke" in den LoD2-Daten
@@ -344,10 +345,7 @@ def survey(cfg):
     town = build_buildings(bbox, names["lod2"], origin, terrain, rgb)
     houses = town["houses"]
     height, soil = growth(bbox, terrain, tiles("dom20", names["dom20"]))
-    trees = find_trees(bbox, height, soil, town["outlines"], rgb, green)
-    trees = no_masts(trees)
-    # trees.bin: x, y, z, Höhe, Kronenradius, Rot, Grün, Blau
-    write_points("trees.bin", trees, origin)
+    trees = no_masts(find_trees(bbox, height, soil, town["outlines"], rgb, green))
 
     grid = Grid(bbox, RES)
     areas, axes = read_land_use(bbox), read_axes(bbox)
@@ -360,9 +358,25 @@ def survey(cfg):
     base = base_color(classes, rgb, green, RES, number_fields(areas, grid))
     site = Site(bbox, terrain, town["roofs"], (green, RES))
     site.layers["road"] = (np.minimum(fields["road"], fields["walk"]) < 0, RES)
-    return {"bbox": bbox, "names": names, "origin": origin, "surface": surface, "town": town, "trees": trees, "grid": grid, "areas": areas,
-            "classes": classes, "built": built, "fields": fields, "roads": roads, "base": base, "solar": find_solar(rgb, built & ~grid.fill([h["ground"][:, :2] for h in houses if h["kind"] == "church"])), "site": site,
-            "height": height, "green": green, "axes": axes, "materials": materials}
+    w = {"bbox": bbox, "names": names, "origin": origin, "surface": surface, "town": town, "peaks": trees, "grid": grid, "areas": areas,
+         "classes": classes, "built": built, "fields": fields, "roads": roads, "base": base, "solar": find_solar(rgb, built & ~grid.fill([h["ground"][:, :2] for h in houses if h["kind"] == "church"])), "site": site,
+         "height": height, "green": green, "axes": axes, "materials": materials}
+    plant(w, soil)
+    return w
+
+
+def plant(w, soil):
+    """Rückt die Bäume von den Wegen und schreibt trees.bin: x, y, z, Höhe, Kronenradius, Rot, Grün, Blau.
+
+    peaks bleiben die Kronengipfel. Nach ihnen richten sich die erfundenen Kleinteile, damit deren fester Zufall gleich bleibt.
+    """
+    f, house = w["fields"], ndimage.distance_transform_edt(~w["built"]) / RES
+    ways = np.minimum.reduce([f["road"], f["walk"], open_path(w), f["rail"] - 1, keep_clear(w)])
+    w["trees"] = clear_ways(w["peaks"], ways, f["water"], (house < 1) | (f["paved"] < 0.3), w["bbox"], soil)
+    write_points("trees.bin", w["trees"], w["origin"])
+    known = {tuple(p) for p in w["peaks"][:, :2]}
+    w["shifted"] = np.array([t[:2] for t in w["trees"] if tuple(t[:2]) not in known]).reshape(-1, 2)
+    w["cleared"] = FREE if present(w) else []
 
 
 def furnish(w):
@@ -372,11 +386,12 @@ def furnish(w):
     color_ground(w)
     write_sport(w, OUT)
     w["paving"], materials = pave(w)
-    write_ground(OUT, grid, {**w["fields"], "path": open_path(w), "paved": w["paving"]}, materials, w["base"], w["built"], w["solar"], w["trees"], w["surface"], origin)
+    add_grounds(w)
+    write_ground(OUT, grid, {**w["fields"], "path": w["paths"], "paved": w["paving"]}, materials, w["base"], w["built"], w["solar"], w["trees"], w["surface"], origin)
     # facades.bin: x, y, z, Drehung, Breite, Höhe, Art, Rot, Grün, Blau
     openings, owner = build_facades(houses, site)
     facade_count = write_points("facades.bin", remodel(openings, owner, houses), origin)
-    write_landmarks(w, OUT)
+    write_landmarks(w, OUT, [(play_area, "1672325")])
     # props.bin: x, y, z, Art, Drehung, Länge, Höhe, Anstieg über die Länge, Ton (siehe tools/props.py)
     prop_count = write_points("props.bin", tidy(place_props(w, openings, OUT), w, KINDS), origin)
     street_count = write_streets(build_streets(houses, site), origin)

@@ -42,6 +42,8 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumla
 - Gebäude, deren Boden über dem Gelände liegt, bekommen einen Sockel (skirt in build.py).
 - Bäume: tools/trees.py findet sie aus DOM20 minus DGM1, geprüft am Grün des Luftbilds (Höhe, Kronenradius
   und Farbton sind echt, die Kronenform nicht). Stämme sind Hindernisse. Nadelbäume werden nicht unterschieden.
+  Der Stamm steht zuerst unter dem Kronengipfel. clear_ways() rückt alle, die so auf Straße, Weg, Sportbelag, Spielgerät oder im Bach
+  stünden, bis zu 5 m an den Rand (plant in build.py). Die Kleinteile richten sich weiter nach den Gipfeln (peaks), sonst würfelt der ganze Ort neu.
 - Ausstattung: tools/props.py. Büsche und Hecken (0,55 bis 2,6 m) sind echt, der Rest ist erfunden und nach Regeln gesetzt.
   Neue Art: in KINDS (props.py und web/props.js, gleiche Reihenfolge) und MODELS eintragen.
 - Sportgelände am Kuhwasen: tools/sport.py enthält alle Maße, von Hand am amtlichen Luftbild abgelesen (Meter ab ANCHOR, unabhängig von
@@ -60,6 +62,10 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumla
   Abgelesen an Ansichten der echten Häuser, keine Bilder im Repo. Nur nach Luftbild: Hütten am Sportplatz und alle Rückseiten.
   Der feste Zufall der übrigen Häuser und Kleinteile bleibt gleich: erst alles erzeugen, dann ersetzen (remodel) und wegräumen (tidy).
   Weiteres Haus: Kennung und Wandmaße aus den LoD2-Daten holen, Eintrag in LOOKS und FRONTS.
+- Spielplatz am Kuhwasen und Vorplatz der Festhalle: tools/playground.py (Ritterburg, kleine Burg, Seilbahn vom Hügel, Karussell, Schaukeln).
+  Art und Aussehen der Geräte nach Ansichten, Kiesflächen und Hügel nach Luftbild und Gelände, die genaue Verteilung ist geschätzt.
+  Gezeichnet wird alles als Teile in landmarks.bin (je Teil 40 Byte), Kies liegt im Feld path, Pflaster in paving. FREE: hier weder Bäume noch
+  Erfundenes, darin auch RUN, eine Ecke der Fritz-Strecke. Schriftzug, Bänke und Fahrradständer an der Halle sind erfunden.
 - Überdachungen (51009_1610) sind offen gezeichnet und begehbar.
 - build.py sortiert Wand und Dach nach Neigung statt nach Bezeichnung und schließt Löcher: Bei einigen Gebäuden
   (z. B. Marktplatz 12) sind die LoD2-Daten fehlerhaft.
