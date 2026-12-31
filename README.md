@@ -10,14 +10,16 @@ sowie Lage und Höhe von Bäumen, Büschen und Hecken. Höfe, Einfahrten und Vor
 erkannt wird das automatisch und deshalb nicht überall richtig. Auch das Gelände gleich außerhalb des begehbaren Gebiets ist echt,
 aber ohne Gebäude. Die Hügelketten am Horizont dahinter sind erfunden, die Burg Hoheneck ist nicht zu sehen.
 
-Erfunden sind Fenster, Türen, Wandfarben, Kamine, Zäune, Laternen, Bänke, Autos, alle Figuren, der Brunnen am Marktplatz,
+Erfunden sind sonst Fenster, Türen, Wandfarben, Kamine, Zäune, Laternen, Bänke, Autos, alle Figuren, der Brunnen am Marktplatz,
 Bushäuschen, Grabsteine und alle übrigen Kleinteile. Sie stehen nach Regeln dort, wo sie hinpassen, und zeigen
-nicht das wirkliche Aussehen der Grundstücke. Die Straßennamen kommen aus den amtlichen Adressen, die Schilder
-an den Häusern sind frei platziert.
+nicht das wirkliche Aussehen der Grundstücke. Dem Original nachempfunden sind nur das Weingut Hofmann und die Häuser rund um die
+Minispiele: Kaubenheimer Straße um Nr. 11, Waldstraße 13, 28 und 30 mit der Friedhofskirche sowie die Festhalle am Kuhwasen.
+Auch dort sind Pflanzen, Rückseiten und Kleinigkeiten frei ergänzt. Die Straßennamen kommen aus den amtlichen Adressen,
+die Schilder an den Häusern sind frei platziert.
 
 ## Starten
 
-Voraussetzungen: Python 3.10+, ein aktueller Browser und Internet (three.js kommt vom CDN).
+Voraussetzungen: Python 3.10+ und ein aktueller Browser. Internet braucht nur der Download.
 Die Geodaten liegen nicht im Repo. Der Download holt rund 620 MB, der Build dauert einige Minuten.
 
 Windows (PowerShell):
@@ -43,7 +45,7 @@ oder dem linken Daumen (vor = Gas, zurück = bremsen und rückwärts). Aussteige
 Bierpong: In der Kaubenheimer Straße steht ein Mitspieler am Tisch. Mit E ansprechen, dann mit der Maus zielen, linke Taste halten
 für die Kraft und loslassen. Am Handy wischen und den Knopf halten. Wer zuerst alle sechs Becher trifft, gewinnt. Q = aufhören.
 
-Arschbolzen: Auf dem Bolzplatz im Osten stehen drei Jungs am Tor. Gleiche Steuerung, fünf Schüsse auf den Hintern des Jungen im Tor.
+Bärlebolzen: Auf dem Trainingsplatz am Sportgelände steht Bärle im Tor, ein Braunbär im Trikot. Gleiche Steuerung, fünf Schüsse auf seinen Hintern.
 Volltreffer = 3 Punkte, Rücken und Beine = 1, Kopf gilt nicht.
 
 Fritz: Vor der Waldstraße 30 sitzt ein blauer Weimaraner. Wer ihn mit E streichelt, muss vor ihm davonlaufen, quer durch den Ort:
@@ -51,6 +53,15 @@ A und D wechseln die Spur, W springt, S duckt sich (auch Pfeiltasten, auf dem Ha
 holt Fritz auf, beim zweiten kurz danach hat er dich.
 
 Alle Minispiele sind auf der Karte markiert. Auf der Minikarte zeigt das Zeichen am Rand die Richtung.
+
+## Veröffentlichen, mit Passwort
+
+    node tools/publish.mjs
+
+fragt nach einem Passwort und baut den Ordner `dist/` (rund 19 MB, braucht Node.js 20+). Seinen Inhalt auf einen Webspace mit https laden,
+fertig: Es ist kein eigenes Programm auf dem Server nötig, auch ein Unterordner geht. Die Kartendaten sind mit dem Passwort
+verschlüsselt, ohne lässt sich nichts spielen. Wer es einmal eingegeben hat, wird auf dem Gerät nicht mehr gefragt.
+Das Passwort wird nirgends gespeichert. Für ein neues den Befehl wiederholen und alles neu hochladen.
 
 ## Varianten
 
@@ -65,3 +76,5 @@ Datenquelle: Bayerische Vermessungsverwaltung – [www.geodaten.bayern.de](https
 Verwendet werden DGM1 (Gelände), DOM20 (Oberfläche, daraus Bäume und Büsche), DOP20 (Luftbild, daraus nur Farbtöne und
 Beläge), LoD2 (Gebäude und Adressen), die Tatsächliche Nutzung aus ALKIS (Flächen) und die Verkehrs- und Gewässerachsen
 aus dem ATKIS Basis-DLM. Das gilt auch für das Bild oben.
+
+Die 3D-Bibliothek [three.js](https://threejs.org) 0.170 liegt in `web/vendor/three` (MIT-Lizenz, siehe LICENSE dort).

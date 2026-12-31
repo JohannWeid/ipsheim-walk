@@ -1,7 +1,7 @@
 # Ipsheim zu Fuß
 
 Browserspiel: durch den Markt Ipsheim (Mittelfranken) laufen. Sprache mit dem Nutzer: Deutsch.
-Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumlaufen, Autofahren und drei Minispiele (Bierpong, Arschbolzen, Fritz), mehr nur nach Absprache.
+Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumlaufen, Autofahren und drei Minispiele (Bierpong, Bärlebolzen, Fritz), mehr nur nach Absprache.
 
 ## Befehle
     python -m venv .venv && .venv/bin/pip install -r requirements.txt   # Windows: .venv\Scripts\pip
@@ -9,11 +9,12 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumla
     python tools/download.py       # echte Geodaten, mit --burg bis Burg Hoheneck
     python tools/build.py          # data/raw -> web/data (gleiches --burg verwenden)
     python -m http.server 8000 -d web
+    node tools/publish.mjs         # dist/ zum Hochladen, fragt nach einem Passwort
 
 ## Aufbau
 - config.json: Gebiet (UTM32 / EPSG:25832, Meter), Startpunkt
 - tools/: Download und Konvertierung
-- web/: three.js ohne Build-Schritt (CDN, braucht Internet)
+- web/: three.js 0.170 ohne Build-Schritt, liegt in web/vendor/three (nur die gebrauchten Dateien, unverändert vom npm-Paket)
 - Lokale Koordinaten: x = Ost, y = Höhe, z = Süd, Ursprung = Startpunkt
 
 ## Stand
@@ -43,11 +44,22 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumla
   und Farbton sind echt, die Kronenform nicht). Stämme sind Hindernisse. Nadelbäume werden nicht unterschieden.
 - Ausstattung: tools/props.py. Büsche und Hecken (0,55 bis 2,6 m) sind echt, der Rest ist erfunden und nach Regeln gesetzt.
   Neue Art: in KINDS (props.py und web/props.js, gleiche Reihenfolge) und MODELS eintragen.
+- Sportgelände am Kuhwasen: tools/sport.py enthält alle Maße, von Hand am amtlichen Luftbild abgelesen (Meter ab ANCHOR, unabhängig von
+  config.json): Hauptplatz, Banden, Laufbahn, Allwetterplatz, Sprunggrube, Trainingsplatz, Masten, Zäune. Beläge und Linien stehen in courts.bin,
+  an den Geländedreiecken zerschnitten (drape), damit sie aufliegen. Die Banden stehen in sport.json, gezeichnet wird beides in web/sport.js.
+  Die Werbung ist erfunden, keine echten Firmen. Andere Sportplätze schätzt weiterhin pitch() in props.py.
 - Gras und Blumen: web/grass.js, komplett im Shader, Bewuchs aus plants.png.
 - Fernsicht: tools/backdrop.py nimmt Gelände und Wald der ganzen geladenen Kacheln (ohne Gebäude, die Burg ist nicht zu sehen),
   dahinter erfundene Hügelketten.
 - Fassaden: tools/facades.py setzt Fenster, Türen, Tore und Läden nach Nutzung, Adresse, Traufhöhe und danach,
   was vor der Wand liegt. Nicht echt, nur plausibel. Fester Zufall je Gebäude. Alle Bilder in einem Atlas (web/facades.js).
+- Nachgebaute Häuser: tools/landmarks.py (Weingut Hofmann, Kaubenheimer Straße rund um Nr. 11, Waldstraße 30, 28, 13 und Friedhofskirche, Festhalle).
+  LOOKS: Farben je LoD2-Kennung, FRONTS: Fenster und Türen je Wand in Metern, HOLES: Loggia und Durchgang, PAVED: Höfe, die das Luftbild nicht
+  richtig zeigt, CLEARED: Höfe ohne erfundene Dinge. Alles Weitere (Fachwerk, Balkon, Zäune,
+  Pflanzen, Schilder) sind Grundkörper, die winery, pong_corner, fritz_home und sports_ground setzen, gezeichnet in web/landmarks.js.
+  Abgelesen an Ansichten der echten Häuser, keine Bilder im Repo. Nur nach Luftbild: Hütten am Sportplatz und alle Rückseiten.
+  Der feste Zufall der übrigen Häuser und Kleinteile bleibt gleich: erst alles erzeugen, dann ersetzen (remodel) und wegräumen (tidy).
+  Weiteres Haus: Kennung und Wandmaße aus den LoD2-Daten holen, Eintrag in LOOKS und FRONTS.
 - Überdachungen (51009_1610) sind offen gezeichnet und begehbar.
 - build.py sortiert Wand und Dach nach Neigung statt nach Bezeichnung und schließt Löcher: Bei einigen Gebäuden
   (z. B. Marktplatz 12) sind die LoD2-Daten fehlerhaft.
@@ -66,8 +78,9 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumla
   Schattenkarte, denn die in jedem Bild neu zu rechnen kostet 8 ms. Frei gestaltet: keine Fotos und keine Namen ins Repo.
 - Bierpong: web/pong.js, vor der Kaubenheimer Straße 11. Gerechnet wird in Tischkoordinaten, launch() liefert den Wurf, der genau am
   Ziel landet. Schwierigkeit: SKILL, CHARGE, REACH.
-- Arschbolzen: web/bolzen.js, am südlichen Tor des kleinen Spielfelds am Kuhwasen. SPOT muss zum Tor in props.bin passen: Ändert sich pitch()
-  in props.py, hier nachziehen. Gerechnet wird in Torkoordinaten. ZONES sind die Trefferzonen an den Gelenken, dazu POINTS, LINES
+- Bärlebolzen (nach dem Klassiker Arschbolzen): web/bolzen.js, am südlichen Tor des Trainingsplatzes am Kuhwasen. Im Tor steht Bärle, ein
+  Braunbär mit Menschenfigur: Seine Körperteile stehen in web/bear.js, Gelenke und Posen sind die aus people.js. SPOT muss zum südlichen Tor von TRAINING in
+  tools/sport.py passen. Gerechnet wird in Torkoordinaten. ZONES sind die Trefferzonen an den Gelenken, dazu POINTS, LINES
   (Sprüche) und keeperPose (Reaktion). Schwierigkeit: SWAY, PACE, CHARGE.
 - Fritz: web/fritz.js, Endloslauf ab Waldstraße 30, der Hund selbst steht in web/dog.js. Gelaufen wird auf echten Straßen: ROUTE ist ein
   geschlossener Rundkurs von 1,6 km in Spielkoordinaten (vom Startpunkt in config.json abhängig), gerechnet wird in s (Meter entlang) und side
@@ -79,11 +92,15 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumla
   noch nicht auf einem echten Handy.
 - Tempo: Ziel sind 60 Bilder/s auf Intel-UHD-Grafik. Wenige Zeichenaufträge sind wichtiger als wenige Dreiecke.
   main.js senkt bei Bedarf die Auflösung.
+- Veröffentlichen: Nur für Freunde, mit Passwort. tools/publish.mjs packt web/data in eine verschlüsselte Datei (PBKDF2, AES-GCM), web/data.js
+  fragt nach dem Passwort und öffnet sie. Deshalb Dateien aus data/ nur über load() und loadImage() holen, nie direkt mit fetch oder src.
+  Ob verschlüsselt ist, steht in <script id="lock">, das publish.mjs in index.html einsetzt. Der Code selbst ist lesbar (Repo ist öffentlich).
+  Braucht https (crypto.subtle). Passwörter und dist/ gehören nicht ins Repo.
 - --burg ist noch nicht mit echten Daten getestet.
 
 ## Nächste Schritte (nach Absprache)
-1. Fachwerk und echte Wandfarben (braucht Angaben oder eigene Fotos, steht nicht in den Geodaten)
-2. Markante Gebäude (Rathaus, Kirche, Burg) nach eigenen Fotos modellieren
+1. Weitere Häuser wie in tools/landmarks.py nachbauen, zuerst Rathaus, Kirche und Marktplatz (braucht Angaben oder eigene Fotos)
+2. Burg Hoheneck
 
 ## Regeln
 - Die Quellenangabe in web/index.html bleibt sichtbar (CC BY 4.0).

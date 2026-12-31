@@ -8,6 +8,7 @@ import random
 import numpy as np
 
 WINDOW, SHUTTER, SMALL, DOOR, GARAGE, GATE, ARCHED, LOUVER = range(8)
+BROWN, BLUE, MUNTIN, ROLLER, BAND, GLASS, PLANKS, NARROW = range(8, 16)  # nur an den nachgebauten Häusern (landmarks.py)
 ROOF_RES = 4  # Zellen pro Meter im Dachhöhenraster
 
 WHITE = (255, 255, 255)
@@ -292,13 +293,14 @@ def openings(house, index, site):
 
 
 def build_facades(houses, site):
-    """Je Öffnung: Ost, Nord, Höhe der Mitte, Drehung um die Hochachse, Breite, Höhe, Art, Rot, Grün, Blau.
+    """Je Öffnung: Ost, Nord, Höhe der Mitte, Drehung um die Hochachse, Breite, Höhe, Art, Rot, Grün, Blau. Dazu die Nummer ihres Hauses.
 
     houses: dicts mit kind, area, walls (Ringe je Wand), ground (Ring).
     """
-    rows = []
+    rows, owner = [], []
     for index, house in enumerate(houses):
         for f, art, u, z, w, h, color in openings(house, index, site):
             e, n = f.point(u, f.bulge(u, w))
             rows.append([e, n, z + h / 2, np.arctan2(f.normal[0], -f.normal[1]), w, h, art, *color])
-    return np.array(rows, float).reshape(-1, 10)
+            owner.append(index)
+    return np.array(rows, float).reshape(-1, 10), np.array(owner, int)

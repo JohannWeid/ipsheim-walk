@@ -1,7 +1,7 @@
 """Ausstattung: Büsche, Zäune, Laternen, Bänke, Autos und andere Kleinteile.
 
 Echt sind nur Büsche und Hecken (Oberflächenmodell minus Gelände, geprüft am Grün des Luftbilds), die Bahnlinie und die
-Lage von Friedhof, Spielplatz, Sportplatz und Weinbergen. Alles andere ist erfunden und steht nach Regeln dort, wo es
+Lage von Friedhof, Spielplatz, Sportplatz und Weinbergen, dazu das Sportgelände aus sport.py. Alles andere ist erfunden und steht nach Regeln dort, wo es
 hinpasst (fester Zufall, bei jedem Build gleich).
 
 Winkel wie in three.js: Drehung um die Hochachse, bei 0 zeigt die Länge nach Osten und die Vorderseite nach Süden.
@@ -16,10 +16,12 @@ from scipy.spatial import cKDTree
 from facades import DOOR, GARAGE
 from ground import center_dashes, contour_mesh, field_from_mask, height_on, resample
 from landuse import CODE
+from sport import claim, covers, equip, present
 
 # Reihenfolge wie in web/props.js
 KINDS = ["bush", "hedge", "picket", "lattice", "wall", "bench", "lamp", "bin", "planter", "pot", "car", "fountain", "shelter", "swing", "slide",
-         "sandbox", "grave", "vine", "goal", "bale", "sleeper", "bed", "parasol", "gnome", "woodpile", "townsign", "flowers", "laundry"]
+         "sandbox", "grave", "vine", "goal", "bale", "sleeper", "bed", "parasol", "gnome", "woodpile", "townsign", "flowers", "laundry",
+         "biggoal", "handgoal", "railing", "net", "mast", "dugout", "stand", "flag", "hoop", "beachnet", "rock"]
 KIND = {name: i for i, name in enumerate(KINDS)}
 
 turn_front = lambda d: float(np.arctan2(d[0], -d[1]))  # Vorderseite zeigt in Richtung d (Ost, Nord)
@@ -35,7 +37,7 @@ class Stage:
         self.w, self.grid, self.bbox = w, w["grid"], w["bbox"]
         self.fields, self.classes = w["fields"], w["classes"]
         self.fields["house"] = np.where(w["built"], -1.0, ndimage.distance_transform_edt(~w["built"]) / self.grid.res).astype(np.float32)
-        self.taken = np.zeros(self.grid.shape, bool)
+        self.taken, self.turf = np.zeros(self.grid.shape, bool), np.zeros(self.grid.shape, bool)
         self.rows = []
         self.trees = cKDTree(w["trees"][:, :2]) if len(w["trees"]) else cKDTree(np.zeros((1, 2)))
 
@@ -106,7 +108,9 @@ def bushes(s):
     rng = random.Random(2)
     for i in kept:
         high = max(0.6, tall[i] * 0.95)
-        s.put("bush", e[i], n[i], rng.uniform(0, 6.28), rng.uniform(0.6, 0.76) + 0.12 * high, high, tone=rng.random())
+        look = rng.uniform(0, 6.28), rng.uniform(0.6, 0.76) + 0.12 * high, high, 0.0, rng.random()
+        if not s.taken[s.grid.cell(e[i], n[i])]:
+            s.put("bush", e[i], n[i], *look)
     s.leafy = mask
 
 
@@ -409,7 +413,7 @@ def places(s):
                     if s.is_class(*q, "playground") and s.free(*q, 0.3, *size):
                         s.put(kind, *q, 0.3, tone=rng.random(), claim=size)
                         break
-        elif name == "sport":
+        elif name == "sport" and not (present(s.w) and covers(ring)):  # das eingemessene Gelände steht in sport.py
             found = pitch(s, ring)
             if not found or any(np.hypot(*(found[0] - q)) < 50 for q in pitches):
                 continue
@@ -515,7 +519,7 @@ def plants(s):
                          (2, ("meadow", "vineyard")), (3, ("wild", "wood", "stream", "pond", "rail")), (4, ("field",)), (5, ("sport",))):
         out[np.isin(s.classes, [CODE[n] for n in names])] = value
     out[f["bed"] < 0] = 6
-    bare = s.taken.copy()
+    bare = s.taken & ~s.turf
     for name, edge in (("paved", 0.2), ("road", 0.15), ("walk", 0.15), ("path", 0.2), ("water", 0.2), ("rail", 0.2), ("house", 0.35)):
         bare |= f[name] < edge
     out[bare] = 0
@@ -548,8 +552,10 @@ def place_props(w, openings, out):
     s.taken[s.fields["house"] < 0] = True
     fountain(s)
     first_car(s)
+    claim(s)
     bushes(s)
     lines = places(s)
+    equip(s)
     doorsteps(s, openings)
     fences(s)
     roadside(s)
@@ -564,5 +570,6 @@ def place_props(w, openings, out):
     h = height_on(w["surface"], w["bbox"], quads[..., 0], quads[..., 1]) + 0.02
     q = np.stack([quads[..., 0] - origin[0], h - origin[2], origin[1] - quads[..., 1]], axis=-1)
     q[:, [0, 1, 2, 0, 2, 3]].reshape(-1, 3).astype("<f4").tofile(out / "dashes.bin")
+    s.fields = {**s.fields, "paved": w["paving"]}  # erst hier, damit alles Übrige an seinem Platz bleibt
     Image.fromarray(plants(s)).save(out / "plants.png")
     return prune(np.array(s.rows).reshape(-1, 9))

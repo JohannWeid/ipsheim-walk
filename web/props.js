@@ -58,6 +58,19 @@ function hull(bottom, top, height, shift = 0) {
   return g;
 }
 
+/** Tor mit Netz: halbe Breite, Höhe. Mit Streifen (Farbe) wie beim Handball. */
+function goal(half, high, stripe) {
+  const m = new Model().box([half * 2 + 0.1, 0.1, 0.1], [0, high, 0], 0xffffff), cords = Math.round(half * 4.8), rows = Math.round(high * 3), slope = high * 1.15;
+  for (const x of [-half, half]) m.box([0.1, high, 0.1], [x, high / 2, 0], 0xffffff).box([0.04, slope, 0.04], [x, high / 2, -high * 0.3], 0xe4e0dc, { turn: [0.5, 0, 0] });
+  for (let i = 1; i < cords; i++) m.box([0.015, slope, 0.015], [-half + (i * half * 2) / cords, high / 2, -high * 0.3], 0xe4e0dc, { turn: [0.5, 0, 0] });
+  for (let i = 1; i < rows; i++) m.box([half * 2, 0.015, 0.015], [0, high - (i * high * 0.95) / (rows - 1), (-i * high * 0.52) / (rows - 1)], 0xe4e0dc);
+  if (stripe) {
+    for (let y = 0.1; y < high; y += 0.4) for (const x of [-half, half]) m.box([0.104, 0.2, 0.104], [x, y, 0], stripe);
+    for (let x = -half + 0.3; x < half; x += 0.4) m.box([0.2, 0.104, 0.104], [x, high, 0], stripe);
+  }
+  return m;
+}
+
 /** Je Art: Modell, Sichtweite, Farben der Instanz und runde Hindernisse [entlang, davor, Radius]. */
 const MODELS = {
   bush: { range: 130, tints: [0x7fae50, 0x6f9f4c, 0x8fb458, 0x5f9450, 0x9bb75c], wind: 0.05, scale: "round", make: () => new Model()
@@ -162,13 +175,7 @@ const MODELS = {
     for (let i = 0; i < 4; i++) m.box([0.016, 0.6, 0.04], [-0.36 + i * 0.25, 0.3, 0], 0x7a5a48).add(leafBall(50 + i, 0, [0, 0, 0], [0.15, 0.48, 0.24]), 0xffffff, { at: [-0.36 + i * 0.25, 1.08, 0], own: true, shade: 0.35 });
     return m;
   } },
-  goal: { range: 400, tints: [0xffffff], solid: [[-2.5, 0, 0.12], [2.5, 0, 0.12]], shadow: true, make: () => {
-    const m = new Model().box([5.1, 0.1, 0.1], [0, 2, 0], 0xffffff);
-    for (const x of [-2.5, 2.5]) m.box([0.1, 2, 0.1], [x, 1, 0], 0xffffff).box([0.04, 2.3, 0.04], [x, 1, -0.6], 0xe4e0dc, { turn: [0.5, 0, 0] });
-    for (let i = 1; i < 12; i++) m.box([0.015, 2.3, 0.015], [-2.5 + (i * 5) / 12, 1, -0.6], 0xe4e0dc, { turn: [0.5, 0, 0] });
-    for (let i = 1; i < 6; i++) m.box([5, 0.015, 0.015], [0, 2 - i * 0.38, -i * 0.21], 0xe4e0dc);
-    return m;
-  } },
+  goal: { range: 400, tints: [0xffffff], solid: [[-2.5, 0, 0.12], [2.5, 0, 0.12]], shadow: true, make: () => goal(2.5, 2) },
   bale: { range: 320, tints: [0xe6c476, 0xdcb868, 0xeed08c], solid: [[0, 0, 0.85]], shadow: true, make: () => new Model()
     .rod(0.75, 1.25, [0, 0.72, 0], 0xffffff, { sides: 12, turn: [0, 0, Math.PI / 2], own: true, shade: 0.22 })
     .rod(0.5, 1.27, [0, 0.72, 0], 0xe4d6c0, { sides: 10, turn: [0, 0, Math.PI / 2], own: true }).rod(0.22, 1.29, [0, 0.72, 0], 0xc8b69c, { sides: 8, turn: [0, 0, Math.PI / 2], own: true }) },
@@ -206,11 +213,53 @@ const MODELS = {
     });
     return m;
   } },
+  biggoal: { range: 400, tints: [0xffffff], solid: [[-3.66, 0, 0.12], [3.66, 0, 0.12]], shadow: true, make: () => goal(3.66, 2.44) },
+  handgoal: { range: 300, tints: [0xffffff], solid: [[-1.5, 0, 0.12], [1.5, 0, 0.12]], shadow: true, make: () => goal(1.5, 2, 0xd9463e) },
+  railing: { range: 170, tints: [0xc9ccd2], solid: "line", make: () => new Model() // Barriere aus Rohren
+    .box([1.01, 0.06, 0.06], [0, 1.02, 0], 0xffffff, { own: true }).box([1.01, 0.04, 0.04], [0, 0.55, 0], 0xf0f0f0, { own: true }).box([0.024, 1.04, 0.06], [-0.49, 0.5, 0], 0xe6e6e6, { own: true }) },
+  net: { range: 230, tints: [0xb8bcc2, 0x5f9f78], solid: "line", make: () => { // Ballfangzaun, 4 m hoch
+    const m = new Model().box([0.03, 4.1, 0.08], [-0.49, 2, 0], 0xe0e0e0, { own: true }).box([1.01, 0.05, 0.05], [0, 4, 0], 0xe0e0e0, { own: true });
+    for (let i = 1; i < 6; i++) m.box([0.005, 4, 0.012], [-0.5 + i / 6, 2, 0], 0xffffff, { own: true });
+    for (let i = 0; i < 9; i++) m.box([1, 0.012, 0.012], [0, 0.08 + i * 0.44, 0], 0xffffff, { own: true });
+    return m;
+  } },
+  mast: { range: 700, tints: [0xffffff], solid: [[0, 0, 0.2]], shadow: true, make: () => new Model() // Flutlicht, 10 m hoch
+    .rod(0.22, 0.5, [0, 0.2, 0], 0xb9b4b0, { sides: 8 }).rod(0.13, 10, [0, 5, 0], 0x9aa0a8, { top: 0.07, sides: 7 }).box([1.7, 0.1, 0.1], [0, 9.9, 0.06], 0x9aa0a8)
+    .box([0.62, 0.42, 0.26], [-0.55, 9.85, 0.26], 0x5a5f68, { turn: [0.6, 0, 0] }).box([0.62, 0.42, 0.26], [0.55, 9.85, 0.26], 0x5a5f68, { turn: [0.6, 0, 0] })
+    .box([0.54, 0.34, 0.04], [-0.55, 9.77, 0.38], 0xfff4d0, { turn: [0.6, 0, 0] }).box([0.54, 0.34, 0.04], [0.55, 9.77, 0.38], 0xfff4d0, { turn: [0.6, 0, 0] }) },
+  dugout: { range: 260, tints: [0xffffff], solid: [-2.5, -1.7, -0.85, 0, 0.85, 1.7, 2.5].map((x) => [x, -0.2, 0.55]), shadow: true, make: () => { // Trainerbank mit Dach
+    const m = new Model().box([5.6, 1.9, 0.06], [0, 0.98, -0.62], 0xa9d2d4).box([5.8, 0.08, 1.5], [0, 1.98, -0.02], 0x3f8a5a, { turn: [-0.1, 0, 0] }).box([5.2, 0.07, 0.42], [0, 0.46, -0.32], WOOD);
+    for (const x of [-2.8, 2.8]) m.box([0.06, 1.85, 1.2], [x, 0.96, -0.05], 0xb9dcdc).box([0.08, 2, 0.08], [x, 1, 0.55], STEEL).box([0.08, 2, 0.08], [x, 1, -0.62], STEEL);
+    for (const x of [-1.8, 0, 1.8]) m.box([0.08, 0.44, 0.36], [x, 0.22, -0.32], STEEL);
+    return m;
+  } },
+  stand: { range: 220, tints: [0xc08a5c], solid: "line", wide: 0.5, shadow: true, make: () => { // zwei niedrige Sitzstufen
+    const m = new Model();
+    for (let i = 0; i < 2; i++) m.box([1, 0.06, 0.36], [0, 0.36 + i * 0.28, 0.28 - i * 0.5], 0xffffff, { own: true }).box([0.985, 0.33 + i * 0.28, 0.3], [0, (0.33 + i * 0.28) / 2, 0.27 - i * 0.5], 0xd8cfc2, { shade: 0.2 });
+    return m;
+  } },
+  flag: { range: 200, tints: [0xffffff], make: () => new Model().rod(0.025, 1.5, [0, 0.75, 0], 0xfff6e4).box([0.42, 0.3, 0.02], [0.23, 1.33, 0], 0xe2503f).box([0.2, 0.15, 0.024], [0.12, 1.4, 0], 0xffd15c) },
+  hoop: { range: 260, tints: [0xffffff], solid: [[0, 0, 0.3]], shadow: true, make: () => new Model() // Basketballkorb
+    .box([0.8, 0.3, 0.9], [0, 0.15, -0.1], 0x5a5f68).rod(0.09, 3.3, [0, 1.75, 0], 0x4d6a8a, { sides: 8 }).box([0.12, 0.12, 1.3], [0, 3.35, 0.55], 0x4d6a8a)
+    .box([1.8, 1.05, 0.05], [0, 3.4, 1.2], 0xf6f2ea).box([0.6, 0.05, 0.06], [0, 3.6, 1.22], 0xd9463e).box([0.6, 0.05, 0.06], [0, 3.2, 1.22], 0xd9463e)
+    .box([0.05, 0.45, 0.06], [-0.28, 3.4, 1.22], 0xd9463e).box([0.05, 0.45, 0.06], [0.28, 3.4, 1.22], 0xd9463e)
+    .add(new THREE.TorusGeometry(0.23, 0.02, 4, 12).rotateX(Math.PI / 2), 0xe2703f, { at: [0, 3.05, 1.5] })
+    .add(new THREE.CylinderGeometry(0.22, 0.14, 0.4, 8, 1, true), 0xf0ece4, { at: [0, 2.84, 1.5] }) },
+  beachnet: { range: 220, tints: [0xffffff], solid: [[0, -4.8, 0.12], [0, 4.8, 0.12]], shadow: true, make: () => { // Netz quer über das Feld
+    const m = new Model().box([0.03, 0.07, 9.4], [0, 2.4, 0], 0xffd15c).box([0.03, 0.05, 9.4], [0, 1.45, 0], 0xf6f2ea);
+    for (const z of [-4.8, 4.8]) m.rod(0.07, 2.55, [0, 1.27, z], 0x4f86c0, { sides: 8 });
+    for (let i = 0; i < 24; i++) m.box([0.012, 0.95, 0.012], [0, 1.92, -4.6 + i * 0.4], 0xe4e0dc);
+    for (let i = 1; i < 4; i++) m.box([0.012, 0.012, 9.4], [0, 1.45 + i * 0.24, 0], 0xe4e0dc);
+    return m;
+  } },
+  rock: { range: 200, tints: [0xf2e8d8, 0xe4d6c2, 0xd6cabc], solid: [[0, 0, 0.3]], shadow: true, make: () => new Model() // heller Bruchstein
+    .ball(0.42, [0, 0.16, 0], 0xffffff, { own: true, shade: 0.3 }).ball(0.24, [0.42, 0.08, 0.16], 0xffffff, { own: true, shade: 0.3 }) },
 };
 // Reihenfolge wie KINDS in tools/props.py
 const KINDS = ["bush", "hedge", "picket", "lattice", "wall", "bench", "lamp", "bin", "planter", "pot", "car", "fountain", "shelter", "swing", "slide",
-  "sandbox", "grave", "vine", "goal", "bale", "sleeper", "bed", "parasol", "gnome", "woodpile", "townsign", "flowers", "laundry"];
-const LONG = new Set(["hedge", "picket", "lattice", "wall", "vine"]); // Länge streckt das Modell
+  "sandbox", "grave", "vine", "goal", "bale", "sleeper", "bed", "parasol", "gnome", "woodpile", "townsign", "flowers", "laundry",
+  "biggoal", "handgoal", "railing", "net", "mast", "dugout", "stand", "flag", "hoop", "beachnet", "rock"];
+const LONG = new Set(["hedge", "picket", "lattice", "wall", "vine", "railing", "net", "stand"]); // Länge streckt das Modell
 
 /** Ortstafeln: gelbes Schild mit Schrift. */
 function addTownSigns(scene, rows) {
@@ -273,7 +322,7 @@ export function addProps(scene, data) {
     if (name === "bush") color.multiplyScalar(0.96 + ((tone * 37) % 1) * 0.18);
     const id = swarm.add(m, color);
     if (name === "car") cars.push({ id, x, y, z, yaw: angle, color: color.clone() });
-    const spots = model.solid === "line" ? Array.from({ length: Math.ceil(length / 0.35) + 1 }, (_, k, n = Math.ceil(length / 0.35)) => [(k / n - 0.5) * length, 0, 0.12]) : model.solid ?? [];
+    const spots = model.solid === "line" ? Array.from({ length: Math.ceil(length / 0.35) + 1 }, (_, k, n = Math.ceil(length / 0.35)) => [(k / n - 0.5) * length, 0, model.wide ?? 0.12]) : model.solid ?? [];
     for (const [along, front, r] of spots) solids.push([x + along * cos + front * sin, z - along * sin + front * cos, r]);
   }
   addTownSigns(scene, signs);

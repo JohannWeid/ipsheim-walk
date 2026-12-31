@@ -17,9 +17,11 @@ from backdrop import write_backdrop
 from common import OUT, RAW, load_config, products
 from facades import ROOF_RES, Site, build_facades, kind_of, raster_at, roof_raster
 from ground import Grid, base_color, build_fields, find_solar, number_fields, surface_heights, write_ground
+from landmarks import LOOKS, carve, pave, remodel, tidy, write_landmarks
 from landuse import read_axes, read_land_use
-from props import place_props
+from props import KINDS, place_props
 from roofs import dress_roof, tile_color
+from sport import color_ground, no_masts, open_path, write_sport
 from streets import build_streets, split_address
 from surface import read_ground, read_materials
 from trees import RES, find_trees, greenness, growth, mosaic
@@ -205,8 +207,8 @@ def build_buildings(bbox, names, origin, terrain, rgb):
     walls, colors, tiles_, tile_colors, bridge_tris, footprints, outlines, bridges, decks = [], [], [], [], [], [], [], [], {}
     houses, roof_tris, smoke, tops = [], [], [], []
     count = 0
-    for name in names:
-        for _, el in etree.iterparse(str(require("lod2", name)), tag="{*}Building", resolve_entities=False):
+    for file in names:
+        for _, el in etree.iterparse(str(require("lod2", file)), tag="{*}Building", resolve_entities=False):
             surfaces = {"WallSurface": [], "RoofSurface": [], "GroundSurface": []}
             for surface in el.iter("{*}WallSurface", "{*}RoofSurface", "{*}GroundSurface"):
                 kind = etree.QName(surface).localname
@@ -228,6 +230,7 @@ def build_buildings(bbox, names, origin, terrain, rgb):
             function = el.findtext("{*}function")
             bridge = function == BRIDGE
             address = el.findtext(".//{*}ThoroughfareName")
+            name = (el.get(f"{GML}id") or "")[-7:]
             el.clear()
             if not every:
                 continue
@@ -244,10 +247,11 @@ def build_buildings(bbox, names, origin, terrain, rgb):
                 WALL_COLORS if kind in ("house", "garage", "church") else HALL_COLORS if area > 500 else BARN_COLORS)
             if kind == "church":
                 color = WALL_COLORS[0]
+            color, real_tiles, board = LOOKS.get(name, (color, None, None))
             if kind == "canopy":
                 sides = [canopy_frame(surfaces["WallSurface"], terrain, bbox)]
             else:
-                sides = [triangulate(rings).reshape(-1, 3) for rings in surfaces["WallSurface"]]
+                sides = [triangulate(rings).reshape(-1, 3) for rings in carve(name, surfaces["WallSurface"])]
             if solid:
                 sides += [skirt(rings, terrain, bbox) for rings in surfaces["GroundSurface"]]
             foot = float(np.median([ground_at(p, terrain, bbox) for p in ground])) if ground is not None else 0.0
@@ -262,21 +266,21 @@ def build_buildings(bbox, names, origin, terrain, rgb):
                     bridge_tris.append(local(tris, origin).reshape(-1, 3))
             else:
                 shade = tile_color(roof_color(ground, rgb, bbox), rng) if ground is not None else CANOPY_COLOR
-                tops.append(([rings for rings, _ in covers], kind, area, count, shade))
+                tops.append(([rings for rings, _ in covers], kind, area, count, real_tiles or shade, board))
                 if solid:
                     roof_tris += [tris for _, tris in covers]
             outlines += [rings[0][:, :2] for rings in surfaces["GroundSurface"]]
             if kind == "bridge":
                 bridges += [rings[0][:, :2] for rings in surfaces["GroundSurface"]]
             if ground is not None and solid:
-                houses.append({"kind": kind, "area": area, "address": split_address(address), "walls": surfaces["WallSurface"], "ground": ground})
+                houses.append({"id": name, "kind": kind, "area": area, "address": split_address(address), "walls": surfaces["WallSurface"], "ground": ground})
             for rings in surfaces["GroundSurface"] if solid else []:
                 footprints.append([[round(float(p[0] - origin[0]), 2), round(float(origin[1] - p[1]), 2)] for p in rings[0]])
     # Dächer erst jetzt, weil ihr Überstand von den Nachbardächern abhängt
     raster = roof_raster(bbox, np.concatenate(roof_tris) if roof_tris else [])
-    for covers, kind, area, number, shade in tops:
+    for covers, kind, area, number, shade, board in tops:
         if kind != "canopy":
-            covers, trim, trim_colors, puff = dress_roof(covers, kind, area, number, lambda e, n: raster_at(raster, ROOF_RES, bbox, e, n))
+            covers, trim, trim_colors, puff = dress_roof(covers, kind, area, number, lambda e, n: raster_at(raster, ROOF_RES, bbox, e, n), board)
             walls.append(np.column_stack([local(trim, origin), np.full(len(trim), -9.0)]))  # -9: Holz und Ziegel ohne Putz
             colors.append(trim_colors)
             if puff:
@@ -341,6 +345,7 @@ def survey(cfg):
     houses = town["houses"]
     height, soil = growth(bbox, terrain, tiles("dom20", names["dom20"]))
     trees = find_trees(bbox, height, soil, town["outlines"], rgb, green)
+    trees = no_masts(trees)
     # trees.bin: x, y, z, Höhe, Kronenradius, Rot, Grün, Blau
     write_points("trees.bin", trees, origin)
 
@@ -364,12 +369,16 @@ def furnish(w):
     """Schreibt Boden, Fassaden, Straßennamen und Umgebung aus dem Ergebnis von survey."""
     bbox, origin, grid, site, houses = w["bbox"], w["origin"], w["grid"], w["site"], w["town"]["houses"]
     e, n, _ = origin
-    write_ground(OUT, grid, w["fields"], w["materials"], w["base"], w["built"], w["solar"], w["trees"], w["surface"], origin)
+    color_ground(w)
+    write_sport(w, OUT)
+    w["paving"], materials = pave(w)
+    write_ground(OUT, grid, {**w["fields"], "path": open_path(w), "paved": w["paving"]}, materials, w["base"], w["built"], w["solar"], w["trees"], w["surface"], origin)
     # facades.bin: x, y, z, Drehung, Breite, Höhe, Art, Rot, Grün, Blau
-    openings = build_facades(houses, site)
-    facade_count = write_points("facades.bin", openings, origin)
+    openings, owner = build_facades(houses, site)
+    facade_count = write_points("facades.bin", remodel(openings, owner, houses), origin)
+    write_landmarks(w, OUT)
     # props.bin: x, y, z, Art, Drehung, Länge, Höhe, Anstieg über die Länge, Ton (siehe tools/props.py)
-    prop_count = write_points("props.bin", place_props(w, openings, OUT), origin)
+    prop_count = write_points("props.bin", tidy(place_props(w, openings, OUT), w, KINDS), origin)
     street_count = write_streets(build_streets(houses, site), origin)
     meta = {
         "columns": w["surface"].shape[1], "rows": w["surface"].shape[0],

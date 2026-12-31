@@ -76,6 +76,7 @@ def widen(polygons, reach, roof_at):
                 continue
             length = np.linalg.norm(step)
             step = step * min(1, 1.2 / max(length, 1e-9))
+            step = step * min(1, 0.7 / max(abs(n[:2] @ step) / n[2], 1e-9))  # spitze Turmdächer hingen sonst weit herunter
             moved[i, :2] += step
             moved[i, 2] -= (n[0] * step[0] + n[1] * step[1]) / n[2]
         result.append([moved] + rings[1:])
@@ -127,14 +128,15 @@ def chimney(polygons, rng):
     return np.concatenate([stack, lid]), colors, (*spot, high + 0.2)
 
 
-def dress_roof(polygons, kind, area, index, roof_at):
-    """(Dachringe mit Überstand, Holz- und Kamindreiecke, deren Farben, Rauchpunkt)."""
+def dress_roof(polygons, kind, area, index, roof_at, board=None):
+    """(Dachringe mit Überstand, Holz- und Kamindreiecke, deren Farben, Rauchpunkt). board: Farbe der Traufbretter, wenn bekannt."""
     rng = random.Random(f"dach {index}")
     if not polygons:
         return polygons, np.zeros((0, 3)), np.zeros((0, 3)), None
     wide, rims = widen(polygons, 1.0 if kind != "garage" and area > 25 else 0.4, roof_at)
     trim = boards(rims)
-    colors = np.tile(rng.choice(BOARDS), (len(trim), 1)) if len(trim) else np.zeros((0, 3))
+    tone = rng.choice(BOARDS) if len(trim) else BOARDS[0]
+    colors = np.tile(board or tone, (len(trim), 1)) if len(trim) else np.zeros((0, 3))
     smoke = None
     if kind == "house" and area > 55:
         stack = chimney(polygons, rng)

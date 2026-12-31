@@ -1,5 +1,6 @@
 // Gemalter Boden. Kanten kommen aus Abstandsfeldern und bleiben deshalb auch aus der Nähe scharf.
 import * as THREE from "three";
+import { withImage } from "./data.js";
 import { painted, splitTriangles } from "./style.js";
 
 const FIELD_HEAD = /* glsl */ `
@@ -82,8 +83,8 @@ const PAINT = /* glsl */ `
   diffuseColor.rgb = col;
 `;
 
-export async function loadImage(url, color) {
-  const texture = await new THREE.TextureLoader().loadAsync(url);
+export async function loadImage(name, color) {
+  const texture = await withImage(name, (url) => new THREE.TextureLoader().loadAsync(url));
   texture.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   return texture;
 }

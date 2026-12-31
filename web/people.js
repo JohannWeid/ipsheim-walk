@@ -1,6 +1,7 @@
 // Figuren im Stil des Spiels aus einfachen Teilen mit Gelenken. Sie schauen den Spieler an, winken und nehmen Posen ein.
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { bearParts } from "./bear.js";
 import { Model } from "./props.js";
 import { SUN, randomizer } from "./style.js";
 
@@ -11,11 +12,11 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /**
  * Aussehen. hair: drei Töne und die Farbe der kurzen Seiten, style: curls, spikes oder mop. Mit shorts gibt es Trikot und
- * Stutzen, sonst kariertes Hemd und lange Hose.
+ * Stutzen, sonst kariertes Hemd und lange Hose. Wer Fell (fur) hat, bekommt die Körperteile aus bear.js.
  */
 export const LOOKS = {
   buddy: { skin: 0xf2bd9a, hair: [0x6e4a30, 0x85593a, 0x9c6e46], sides: 0x5f412c, style: "curls", legs: 0x46597c, shoe: 0xf4eee2 },
-  keeper: { skin: 0xf4c3a2, hair: [0xc8662e, 0xd97a3a, 0xe28c48], sides: 0xb85c2a, style: "mop", jersey: 0xf2c53d, trim: 0x3d4a5c, shorts: 0x3f6fb0, socks: 0xf2c53d, shoe: 0x2f2c38, number: true },
+  bear: { fur: 0x8f5d38, dark: 0x6c4429, pale: 0xdfb98c, jersey: 0xf2c53d, trim: 0x3d4a5c, shorts: 0x3f6fb0 },
   blond: { skin: 0xf4c6a4, hair: [0xe0bb62, 0xecca74, 0xd2a950], sides: 0xc39c4c, style: "spikes", jersey: 0xd8473c, trim: 0xfff3e2, shorts: 0xfbf1e4, socks: 0xd8473c, shoe: 0x3a6ea8 },
   runner: { skin: 0xf0bd98, hair: [0x5a3f2e, 0x6b4c36, 0x7a5840], sides: 0x4f3728, style: "mop", jersey: 0xe2553f, trim: 0xfff3e2, legs: 0x46597c, shoe: 0xfbf1e4 },
   dark: { skin: 0xc68a62, hair: [0x2e2320, 0x3b2d28, 0x251c1a], sides: 0x2a201d, style: "curls", jersey: 0x3f8f86, trim: 0xfff3e2, shorts: 0x35354a, socks: 0xfbf1e4, shoe: 0xe2673c },
@@ -96,7 +97,7 @@ function headModel({ skin, hair, sides, style }) {
 }
 
 /** Oberkörper ohne Kopf und Arme, Ursprung an der Hüfte. */
-function chestModel({ skin, jersey, trim, number }) {
+function chestModel({ skin, jersey, trim }) {
   const m = new Model();
   if (jersey === undefined) {
     // Knopfleiste und offener Kragen auf dem karierten Hemd
@@ -109,7 +110,6 @@ function chestModel({ skin, jersey, trim, number }) {
   const tube = (top, bottom, height) => new THREE.CylinderGeometry(top, bottom, height, 8).rotateY(Math.PI / 8).scale(1, 1, 0.68);
   m.add(tube(0.22, 0.212, 0.5), jersey, { at: [0, 0.25, 0], shade: 0.08 }).add(tube(0.09, 0.22, 0.085), jersey, { at: [0, 0.5425, 0] });
   m.add(tube(0.215, 0.217, 0.045), trim, { at: [0, 0.012, 0] }).add(tube(0.094, 0.1, 0.026), trim, { at: [0, 0.582, 0] });
-  if (number) m.box([0.045, 0.24, 0.02], [0, 0.32, -0.142], trim).box([0.05, 0.04, 0.02], [0.036, 0.415, -0.142], trim, { turn: [0, 0, -0.7] }); // Rückennummer 1
   return m.build();
 }
 const hipModel = ({ legs, shorts }) => (shorts === undefined
@@ -126,6 +126,11 @@ function shinModel({ skin, legs, socks, shoe }) {
 }
 const sleeveModel = ({ jersey, trim }) => new Model().rod(0.07, 0.25, [0, -0.1, 0], jersey, { top: 0.072, sides: 7 }).rod(0.072, 0.03, [0, -0.235, 0], trim, { sides: 7 }).build();
 const forearmModel = ({ skin }) => lump(new Model().rod(0.032, 0.28, [0, -0.115, 0], skin, { top: 0.042, sides: 7 }), [0.04, 0.052, 0.036], [0, -0.285, 0], skin).build();
+
+const humanParts = (look) => ({
+  head: headModel(look), chest: chestModel(look), hips: hipModel(look), sleeve: look.jersey !== undefined && sleeveModel(look),
+  forearm: forearmModel(look), thigh: thighModel(look), shin: shinModel(look),
+});
 
 /** Schatten als weiche Silhouette am Boden, 1 x 1 m: Füße bei z = 0, Kopf bei z = 1. */
 function silhouette() {
@@ -173,20 +178,21 @@ export function addPerson(scene, { x, y, z, yaw, size = 1, lively = false }, loo
   };
   root.scale.setScalar(size);
   const hips = joint(root, 0, HIP, 0), pelvis = joint(hips, 0, 0, 0), chest = joint(pelvis, 0, 0, 0), head = joint(chest, 0, 0.61, 0);
-  mesh(hipModel(look), pelvis);
-  mesh(chestModel(look), chest);
+  const parts = look.fur === undefined ? humanParts(look) : bearParts(look), broad = look.fur === undefined ? 1 : 1.25;
+  mesh(parts.hips, pelvis);
+  mesh(parts.chest, chest);
   const shirt = look.jersey === undefined && checks();
   if (shirt) mesh(mergeGeometries([cloth(0.225, 0.2, 0.58, 0.21, { flat: 0.68 }), cloth(0.09, 0.225, 0.085, 0.5425, { flat: 0.68 })]), chest, shirt);
   head.scale.setScalar(1.12); // etwas größer als echt, wie in Zeichentrick
-  mesh(headModel(look), head);
-  const sleeve = shirt ? cloth(0.075, 0.066, 0.3, -0.12, { sides: 7 }) : sleeveModel(look), forearm = forearmModel(look), thigh = thighModel(look), shin = shinModel(look);
+  mesh(parts.head, head);
+  const sleeve = shirt ? cloth(0.075, 0.066, 0.3, -0.12, { sides: 7 }) : parts.sleeve;
   // s = -1 ist ihre rechte Seite
   const [right, left] = [-1, 1].map((s) => {
     const shoulder = joint(chest, s * 0.232, 0.5, 0), elbow = joint(shoulder, 0, -0.25, 0), leg = joint(hips, s * 0.1, 0, 0), knee = joint(leg, 0, -THIGH, 0);
     mesh(sleeve, shoulder, shirt || plain);
-    mesh(forearm, elbow);
-    mesh(thigh, leg);
-    mesh(shin, knee);
+    mesh(parts.forearm, elbow);
+    mesh(parts.thigh, leg);
+    mesh(parts.shin, knee);
     return { shoulder, elbow, leg, knee, hand: joint(elbow, 0, -0.355, 0.01), foot: joint(knee, 0, -0.42, 0) };
   });
   scene.add(root);
@@ -251,7 +257,7 @@ export function addPerson(scene, { x, y, z, yaw, size = 1, lively = false }, loo
       if (!shade) return;
       const tall = head.getWorldPosition(top).y - y - this.lift + 0.3 * size, off = this.lift * slant; // im Sprung löst sich der Schatten von den Füßen
       shade.position.set(root.position.x + Math.sin(shade.rotation.y) * off, y + 0.03, root.position.z + Math.cos(shade.rotation.y) * off);
-      shade.scale.set(0.85 * size, 1, tall * slant);
+      shade.scale.set(0.85 * size * broad, 1, tall * slant);
       shade.updateMatrixWorld();
     },
   };

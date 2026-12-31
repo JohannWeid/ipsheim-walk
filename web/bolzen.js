@@ -1,11 +1,11 @@
-// Arschbolzen auf dem Bolzplatz: Einer steht gebückt im Tor, der Spieler hat fünf Schüsse auf seinen Hintern.
+// Bärlebolzen auf dem Bolzplatz: Bärle, ein Braunbär, steht gebückt im Tor, der Spieler hat fünf Schüsse auf seinen Hintern.
 // Gerechnet wird in Torkoordinaten: Ursprung am Boden in der Tormitte, +z zeigt ins Feld zum Spieler.
 import * as THREE from "three";
 import { LOOKS, addPerson } from "./people.js";
 import { Model } from "./props.js";
 
-const SPOT = { x: 409.35, z: -206.61, yaw: -2.88 }; // Tor in Spielkoordinaten, muss zu "goal" in props.bin passen
-const KEEPER = 0.45, SPOT_Z = 5.2, STAND = 8.5; // Abstände von der Torlinie: Junge im Tor, Ball, Spieler
+const SPOT = { x: 409.99, z: -213.82, yaw: -2.643 }; // südliches Tor des Trainingsplatzes in Spielkoordinaten, muss zu tools/sport.py passen
+const KEEPER = 0.45, SPOT_Z = 5.2, STAND = 8.5; // Abstände von der Torlinie: Bärle, Ball, Spieler
 const MATES = [{ x: -3.35, z: 0.7, turn: 0.5, look: "blond", size: 0.95 }, { x: 3.3, z: 0.9, turn: -0.45, look: "dark", size: 1 }];
 const HALF = 2.5, BAR = 2; // halbe Torbreite und Lattenhöhe
 const BALL = 0.11, GRAVITY = 9.81, STEP = 1 / 240;
@@ -39,17 +39,17 @@ function football() {
 
 const LINES = {
   butt: {
-    soft: ["Hihi, das hat gekitzelt!", "War das schon alles?"],
-    firm: ["Aua! Volltreffer!", "Autsch, mein Hintern!", "Au! Genau drauf!"],
-    hard: ["AUUUAAA! Der brennt!", "Aaaah! Ich kann nie wieder sitzen!"],
+    soft: ["Hihi, das kitzelt im Pelz!", "Brumm? War das schon alles?"],
+    firm: ["Aua! Volltreffer!", "Autsch, mein Bärenhintern!", "Brumm! Genau aufs Schwänzle!"],
+    hard: ["ROOAAAR! Der brennt!", "Aaaah! Bärle kann nie wieder sitzen!"],
   },
   back: ["Uff! Das war der Rücken!", "Au, zu hoch! Weiter unten!"],
-  legs: ["Au! Mei Haxn!", "Autsch, meine Wade!"],
+  legs: ["Au! Mei Haxn!", "Autsch, meine Tatze!"],
   head: ["Ey! Kopf gilt nicht!", "Spinnst du? Nicht auf den Kopf!"],
   frame: ["Haha, Alu!", "Klong! Knapp daneben!"],
-  miss: ["Haha, daneben!", "Huhu, hier bin ich!", "Da ist ja ein Scheunentor kleiner!"],
-  mate: ["Ey! Ich steh doch gar nicht im Tor!", "Au! Der andere, Mann!"],
-  short: ["Mehr Dampf! Der kommt ja gar nicht an!", "Schläfst du? Fester!"],
+  miss: ["Haha, daneben!", "Huhu, hier ist Bärle!", "Da ist ja ein Scheunentor kleiner!"],
+  mate: ["Ey! Ich steh doch gar nicht im Tor!", "Au! Auf den Bären, Mann!"],
+  short: ["Mehr Dampf! Der kommt ja gar nicht an!", "Fester! Bärle hat ein dickes Fell!"],
 };
 
 /** heightAt ist die Bodenhöhe. */
@@ -75,7 +75,7 @@ export function addBolzen(scene, { stage, camera, controls, heightAt }) {
     const [px, pz] = world(x, z);
     return addPerson(scene, { x: px, y: heightAt(px, pz), z: pz, yaw: SPOT.yaw + turn, size, lively: true }, LOOKS[look]);
   };
-  const keeper = person(0, KEEPER, 0, "keeper", 0.96), mates = MATES.map((m) => person(m.x, m.z, m.turn, m.look, m.size));
+  const keeper = person(0, KEEPER, 0, "bear", 1), mates = MATES.map((m) => person(m.x, m.z, m.turn, m.look, m.size));
 
   // Ablauf: aim (Spieler zielt) -> fly -> react (Reaktion) -> aim, nach fünf Schüssen over
   let state = "idle", age = 0, clock = 0, playing = false, shots = [], speaker = keeper;
@@ -107,27 +107,27 @@ export function addBolzen(scene, { stage, camera, controls, heightAt }) {
     shots = [];
     stage.forget();
     showScore();
-    say("Arschbolzen! Fünf Schüsse, triff meinen Hintern!");
+    say("Bärlebolzen! Ich bin der Bärle. Fünf Schüsse, triff meinen Hintern!");
     go("aim");
   }
 
   function finish() {
     const sum = points();
-    if (sum >= 12) say(`${sum} Punkte! Ich sitz heut nimmer. Nochmal?`);
+    if (sum >= 12) say(`${sum} Punkte! Bärle sitzt heut nimmer. Nochmal?`);
     else if (sum >= 6) say(`${sum} Punkte. Das gibt blaue Flecken! Nochmal?`);
     else say(sum ? `Nur ${sum} ${sum === 1 ? "Punkt" : "Punkte"}? Das geht besser! Nochmal?` : "Kein einziger Treffer! Nochmal?");
     go("over");
   }
 
-  /** Trefferzonen des Jungen im Tor: [Zone, Gelenk, Anfang, Ende, Radius], von oben nach unten der Reihe nach geprüft. */
+  /** Bärles Trefferzonen: [Zone, Gelenk, Anfang, Ende, Radius], von oben nach unten der Reihe nach geprüft. */
   const J = keeper.joints, at = (...v) => new THREE.Vector3(...v);
   const ZONES = [
-    ["butt", J.pelvis, at(0, -0.035, -0.03), at(0, -0.035, -0.03), 0.18],
-    ["head", J.head, at(0, 0.15, 0), at(0, 0.15, 0), 0.14],
-    ["back", J.chest, at(0, 0.12, 0), at(0, 0.46, 0), 0.16],
+    ["butt", J.pelvis, at(0, -0.045, -0.04), at(0, -0.045, -0.04), 0.19],
+    ["head", J.head, at(0, 0.16, 0.02), at(0, 0.16, 0.02), 0.17],
+    ["back", J.chest, at(0, 0.16, 0), at(0, 0.44, 0), 0.19],
     ...["right", "left"].flatMap((side) => [
-      ["legs", J[side].leg, at(0, -0.08, 0), at(0, -0.4, 0), 0.085, side],
-      ["legs", J[side].knee, at(0, 0, 0), at(0, -0.45, 0), 0.07, side],
+      ["legs", J[side].leg, at(0, -0.08, 0), at(0, -0.4, 0), 0.1, side],
+      ["legs", J[side].knee, at(0, 0, 0), at(0, -0.45, 0), 0.09, side],
     ]),
   ];
   /** Stößt den Ball von der Strecke a-b ab, wenn er näher als r ist. */
@@ -192,7 +192,7 @@ export function addBolzen(scene, { stage, camera, controls, heightAt }) {
   }
 
   function shoot(strength) {
-    // Ziel: wo der Blick die Ebene des Jungen trifft
+    // Ziel: wo der Blick Bärles Ebene trifft
     const turned = camera.rotation.y - SPOT.yaw, tilt = camera.rotation.x, eye = field.worldToLocal(a.copy(camera.position));
     const deep = (eye.z - KEEPER - 0.2) / (Math.cos(turned) * Math.cos(tilt));
     const x = eye.x - Math.sin(turned) * Math.cos(tilt) * deep, y = eye.y + Math.sin(tilt) * deep, z = KEEPER + 0.2;
@@ -218,7 +218,7 @@ export function addBolzen(scene, { stage, camera, controls, heightAt }) {
 
   const STOOP = { turn: Math.PI, bend: 1.2, rt: -0.42, rk: 0.52, lt: -0.42, lk: 0.52, rx: -0.62, lx: -0.62, rz: 0.16, lz: -0.16, re: -0.1, le: -0.1, yaw: 0, tilt: -0.5 };
   const RUB = { rx: 0.95, lx: 0.95, rz: 0.1, lz: -0.1, re: -0.75, le: -0.75 }; // beide Hände am Hintern
-  /** Haltung des Jungen im Tor. */
+  /** Bärles Haltung. */
   function keeperPose(dt) {
     keeper.lift = 0;
     keeper.pace = 9;
@@ -283,9 +283,10 @@ export function addBolzen(scene, { stage, camera, controls, heightAt }) {
   go("idle");
 
   return {
-    place: { name: "Arschbolzen", icon: "ball", x: SPOT.x, z: SPOT.z }, // Zeichen auf der Karte
+    greet: "Bärle ansprechen",
+    place: { name: "Bärlebolzen", icon: "ball", x: SPOT.x, z: SPOT.z }, // Zeichen auf der Karte
     get playing() { return playing; },
-    /** Steht der Spieler nah genug bei den Jungs oder am Ball? */
+    /** Steht der Spieler nah genug bei Bärle, den Jungs oder am Ball? */
     near(x, z) {
       return [[0, KEEPER], [0, SPOT_Z], ...MATES.map((m) => [m.x, m.z])].some(([u, v]) => {
         const [px, pz] = world(u, v);

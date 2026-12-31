@@ -63,6 +63,16 @@ const windows = (curtain, warm) => (c, w, h) => {
   }
 };
 
+/** Schlichtes neueres Fenster mit farbigem Rahmen, wings Flügel nebeneinander. */
+const framed = (frame, wings) => (c, w, h) => {
+  c.fillStyle = "#6e625c";
+  c.fillRect(0, 0, w, h);
+  c.fillStyle = frame;
+  c.fillRect(8, 10, w - 16, h - 18);
+  const pw = (w - 40) / wings;
+  for (let i = 0; i < wings; i++) glass(c, 20 + i * pw + (i ? 10 : 6), 32, pw - 16, h - 62);
+};
+
 const planks = (c, w, h, count) => {
   for (let i = 0; i < count; i++) {
     const tone = 205 + ((i * 37) % 5) * 11;
@@ -184,7 +194,60 @@ const PICTURES = {
     c.fillStyle = "#ffffff";
     c.fillRect(0, 0, w, h);
   },
+  brown: framed("#5d4238", 2),
+  blue: framed("#35588f", 2),
+  muntin: (c, w, h) => { // Sprossenfenster mit heller Fasche
+    c.fillStyle = "#fffaf0";
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = "#b9a898";
+    c.fillRect(18, 18, w - 36, h - 36);
+    c.fillStyle = "#fffdf6";
+    c.fillRect(22, 24, w - 42, h - 44);
+    for (const x of [36, w / 2 + 6]) for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) {
+      const pw = (w / 2 - 42) / 2, ph = (h - 72) / 3;
+      glass(c, x + i * pw, 36 + j * ph, pw - 8, ph - 9);
+    }
+  },
+  roller: (c, w, h) => { // breites Fenster, Rollladen halb unten
+    c.fillStyle = "#cfc4b4";
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = "#fffdf6";
+    c.fillRect(8, 8, w - 16, h - 16);
+    for (const x of [20, w / 2 + 6]) glass(c, x, 24, w / 2 - 26, h - 48);
+    const down = h * 0.5;
+    c.fillStyle = "#e6d3b0";
+    c.fillRect(8, 8, w - 16, down);
+    c.fillStyle = "#c2aa84";
+    for (let y = 22; y < down; y += 15) c.fillRect(8, y, w - 16, 4);
+    c.fillStyle = "#9a8668";
+    c.fillRect(8, down + 4, w - 16, 7);
+  },
+  band: (c, w, h) => { // breites Bandfenster mit grauer Fasche
+    c.fillStyle = "#b4b2ac";
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = "#454b54";
+    c.fillRect(12, 34, w - 24, h - 68);
+    for (let i = 0; i < 3; i++) glass(c, 19 + (i * (w - 30)) / 3, 54, (w - 30) / 3 - 9, h - 108);
+  },
+  glass: (c, w, h) => { // Glastür mit Oberlicht
+    c.fillStyle = "#6f7f8c";
+    c.fillRect(0, 0, w, h);
+    glass(c, 12, 12, w - 24, h * 0.2);
+    for (const x of [12, w / 2 + 5]) glass(c, x, h * 0.2 + 24, w / 2 - 17, h * 0.8 - 40);
+    c.fillStyle = "#e4e8ea";
+    for (const x of [w / 2 - 16, w / 2 + 10]) c.fillRect(x, h * 0.42, 6, h * 0.28);
+  },
+  planks: (c, w, h) => {
+    planks(c, w, h, 7);
+    c.fillStyle = "#5c5660";
+    c.fillRect(0, 0, w, 6);
+    for (const x of [0, w - 6]) c.fillRect(x, 0, 6, h);
+    c.fillStyle = "#8f8994";
+    for (const y of [48, h - 78]) c.fillRect(6, y, w - 12, 16);
+  },
+  narrow: framed("#5d4238", 1),
 };
+const SILL = new Set(["window", "brown", "blue", "muntin", "roller", "narrow"]); // Arten mit Fensterbank
 const NAMES = Object.keys(PICTURES), CELL_W = 256, CELL_H = 320, ACROSS = 4;
 
 /** Alle Fenster, Türen und Tore in einem Bild. */
@@ -262,7 +325,7 @@ function flowerBox(petals) {
 /** Zeichnet Fenster, Türen, Tore und Läden aus facades.bin. Liefert die Schwärme der Blumenkästen. */
 export function addFacades(scene, culling, data) {
   // Reihenfolge wie in tools/facades.py
-  const kinds = ["window", "shutter", "small", "door", "garage", "gate", "arched", "louver"];
+  const kinds = ["window", "shutter", "small", "door", "garage", "gate", "arched", "louver", "brown", "blue", "muntin", "roller", "band", "glass", "planks", "narrow"];
   const cells = Object.fromEntries(NAMES.map((name) => [name, cellOf(name)])), chunks = new Map();
   const RANGE = 75, flowers = [0xe2503f, 0xf08aa0, 0xfff0d8].map((petals) => new Swarm(scene, flowerBox(petals),
     painted({ vertexColors: true, flatShading: true }, { vertex: grow(RANGE), color: "" }), RANGE));
@@ -281,8 +344,8 @@ export function addFacades(scene, culling, data) {
     const depth = name === "shutter" ? 0.07 : name === "door" || name === "gate" ? 0.05 : 0.04;
     if (name === "shutter") mesh.box(frame, [-w, -h, 0], [w, h, depth], cells.shutter, color);
     else mesh.quad(frame, [[-w, -h, depth], [w, -h, depth], [w, h, depth], [-w, h, depth]], [0, 0, 1], cells[name], color);
+    if (SILL.has(kinds[kind])) mesh.box(frame, [-w - 0.07, -h - 0.07, 0], [w + 0.07, -h, 0.15], cells.plain, [0.9, 0.82, 0.7]);
     if (kinds[kind] === "window") {
-      mesh.box(frame, [-w - 0.07, -h - 0.07, 0], [w + 0.07, -h, 0.15], cells.plain, [0.9, 0.82, 0.7]);
       // Blumenkästen gleich an der ganzen Wand
       const wall = hash(Math.round(angle * 40) + Math.round((x * frame.front[0] + z * frame.front[1]) * 2) * 0.13);
       if (wall < 0.2 && width > 0.75) {

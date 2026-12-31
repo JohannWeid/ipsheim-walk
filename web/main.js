@@ -3,13 +3,16 @@ import { addBolzen, bolzenSolids } from "./bolzen.js";
 import { addBuildings, addSmoke } from "./buildings.js";
 import { addCars } from "./cars.js";
 import { createControls } from "./controls.js";
+import { load, unlock } from "./data.js";
 import { addFacades } from "./facades.js";
 import { addFritz, fritzSolids } from "./fritz.js";
 import { addGrass } from "./grass.js";
 import { addBackdrop, addGround, loadImage, readChannels } from "./ground.js";
+import { addLandmarks } from "./landmarks.js";
 import { createMap } from "./map.js";
 import { addPong, pongSolids } from "./pong.js";
 import { addProps, addRails } from "./props.js";
+import { addSport } from "./sport.js";
 import { createStage } from "./stage.js";
 import { addSigns } from "./streets.js";
 import { Culling, addAtmosphere, time } from "./style.js";
@@ -18,25 +21,22 @@ import { addTrees } from "./trees.js";
 const EYE = 1.7, RADIUS = 0.35, CURB = 0.11;
 const overlay = document.getElementById("overlay");
 
-async function load(name) {
-  const res = await fetch(`data/${name}`);
-  if (!res.ok) throw new Error(`data/${name} fehlt. Erst "python tools/build.py" ausführen.`);
-  return name.endsWith(".json") ? res.json() : res.arrayBuffer();
-}
 const floats = async (name) => new Float32Array(await load(name));
 const bytes = async (name) => new Uint8Array(await load(name));
 
 async function main() {
+  await unlock(overlay);
   const meta = await load("meta.json");
-  const [heights, walls, wallColors, roofs, roofColors, bridges, walks, curbs, dashes, trees, facades, farHeights, farTrees, props, rails] = await Promise.all([
+  const [heights, walls, wallColors, roofs, roofColors, bridges, walks, curbs, dashes, trees, facades, farHeights, farTrees, props, rails, courts, parts] = await Promise.all([
     floats("terrain.bin"), floats("walls.bin"), bytes("wall_colors.bin"), floats("roofs.bin"), bytes("roof_colors.bin"), floats("bridges.bin"),
     floats("walks.bin"), floats("curbs.bin"), floats("dashes.bin"), floats("trees.bin"), floats("facades.bin"),
-    floats("backdrop.bin"), floats("backdrop_trees.bin"), floats("props.bin"), floats("rails.bin"),
+    floats("backdrop.bin"), floats("backdrop_trees.bin"), floats("props.bin"), floats("rails.bin"), floats("courts.bin"),
+    floats("landmarks.bin"),
   ]);
-  const [footprints, decks, streets, base, a, b, c, d, farTexture, mapImage, plants] = await Promise.all([
-    load("footprints.json"), load("decks.json"), load("streets.json"),
-    loadImage("data/ground.jpg", true), loadImage("data/layers_a.png"), loadImage("data/layers_b.png"), loadImage("data/layers_c.png"), loadImage("data/layers_d.png"),
-    loadImage("data/backdrop.jpg", true), loadImage("data/map.jpg", true), loadImage("data/plants.png"),
+  const [footprints, decks, streets, sport, landmarks, base, a, b, c, d, farTexture, mapImage, plants] = await Promise.all([
+    load("footprints.json"), load("decks.json"), load("streets.json"), load("sport.json"), load("landmarks.json"),
+    loadImage("ground.jpg", true), loadImage("layers_a.png"), loadImage("layers_b.png"), loadImage("layers_c.png"), loadImage("layers_d.png"),
+    loadImage("backdrop.jpg", true), loadImage("map.jpg", true), loadImage("plants.png"),
   ]);
   const { columns, rows, x0, z0, extent } = meta, [minX, minZ, maxX, maxZ] = extent;
 
@@ -59,7 +59,7 @@ async function main() {
   const { trunks: posts, swarms } = addTrees(scene, trees);
   const things = addProps(scene, props);
   swarms.push(...flowers, ...things.swarms);
-  posts.push(...things.solids, ...pongSolids(), ...bolzenSolids(), ...fritzSolids());
+  posts.push(...things.solids, ...pongSolids(), ...bolzenSolids(), ...fritzSolids(), ...addSport(scene, culling, courts, sport), ...addLandmarks(scene, culling, parts, landmarks));
   addRails(scene, rails);
   addGrass(scene, { meta, heights, plants, base });
 
