@@ -25,6 +25,8 @@
   #map[hidden], #bigmap[hidden], #touch[hidden], #action[hidden] { display:none; }
   #map canvas { border-radius:12px; }
   #street { padding:5px 8px 3px; text-align:center; font-size:14px; font-weight:700; }
+  #street, #goal { box-sizing:border-box; width:0; min-width:100%; } /* die Karte gibt die Breite vor */
+  #goal { margin:2px 0 0; padding:4px 8px; border-radius:0 0 12px 12px; background:#e2553f; color:#fffaf0; text-align:center; font-size:14px; font-weight:700; }
   #bigmap { position:fixed; left:50%; top:16px; transform:translateX(-50%); border-radius:16px; border:5px solid #fff6e4; box-sizing:content-box; box-shadow:0 5px 0 #d9b98c,0 12px 30px #4a2f4a77; }
   #touch { position:fixed; inset:0; }
   #pause { position:absolute; left:calc(14px + env(safe-area-inset-left)); top:calc(14px + env(safe-area-inset-top)); width:48px; height:48px; padding:0; border:0; border-radius:14px; background:#fff6e4; box-shadow:0 4px 0 #d9b98c,0 8px 18px #4a2f4a55; }
@@ -37,6 +39,21 @@
   /* Hinweis zum Ein- und Aussteigen, auf dem Touchscreen ein Knopf für den rechten Daumen */
   #action { position:fixed; left:50%; bottom:14%; transform:translateX(-50%); padding:9px 18px; border:0; border-radius:14px; background:#fff6e4; color:#4a3a34; font:700 16px "Trebuchet MS",system-ui,sans-serif; box-shadow:0 4px 0 #d9b98c,0 8px 18px #4a2f4a55; pointer-events:none; }
   #action.thumb { left:auto; right:calc(22px + env(safe-area-inset-right)); bottom:calc(74px + env(safe-area-inset-bottom)); transform:none; padding:18px 22px; pointer-events:auto; }
+  /* Gespräch mit den Leuten im Ort */
+  #chat { position:fixed; box-sizing:border-box; width:max-content; max-width:min(300px,calc(100vw - 40px)); margin:0; padding:11px 15px; border-radius:14px; background:#fff6e4; box-shadow:0 4px 0 #d9b98c,0 8px 18px #4a2f4a55; font-weight:700; line-height:1.3; pointer-events:none; }
+  #chat::before { content:""; position:absolute; left:-9px; top:14px; border:solid transparent; border-width:7px 10px 7px 0; border-right-color:#fff6e4; }
+  #chat[hidden], .game #chat, #bigmap:not([hidden]) ~ #chat { display:none; }
+  /* auf dem Handy fest: hochkant unter dem Gesicht, quer oben neben der Karte */
+  @media (max-width:640px) {
+    #chat { left:20px !important; top:auto !important; bottom:calc(182px + env(safe-area-inset-bottom)); width:calc(100vw - 40px); max-width:none; }
+    #chat::before { left:50%; top:-9px; margin-left:-7px; border-width:0 7px 10px; border-color:transparent transparent #fff6e4; }
+    #goal { font-size:12px; }
+  }
+  @media (max-height:480px) {
+    #chat { left:calc(76px + env(safe-area-inset-left)) !important; top:calc(14px + env(safe-area-inset-top)) !important; right:calc(36vh + 42px + env(safe-area-inset-right)); width:auto; max-width:none; }
+    #chat::before { left:calc(50vw - 83px); top:auto; bottom:-9px; border-width:10px 7px 0; border-color:#fff6e4 transparent transparent; }
+    #goal { font-size:12px; }
+  }
   /* Minispiele */
   #touch[hidden] ~ #game.low #game-help { top:72px; bottom:auto; } /* unten im Bild liegt, was man braucht */
   #touch[hidden] ~ #game.low:not([hidden]) ~ #action { bottom:20px; }
@@ -86,12 +103,13 @@
 <body>
 <div id="vignette"></div>
 <div id="touch" hidden><button id="pause" aria-label="Pause"></button><div id="stick"><div id="knob"></div></div></div>
-<div id="map" hidden><canvas></canvas><div id="street"></div></div>
+<div id="map" hidden><canvas></canvas><div id="street"></div><div id="goal" hidden></div></div>
 <canvas id="bigmap" hidden></canvas>
 <div id="game" hidden>
   <div id="game-curtain"></div><div id="game-cross" hidden></div><div id="game-score"></div><p id="game-say"></p><p id="game-help"></p>
   <div id="game-power"><i></i><b hidden></b></div><button id="game-leave"></button><button id="game-sound" hidden></button>
 </div>
+<p id="chat" hidden></p>
 <button id="action" hidden></button>
 <div id="overlay">Lade Ipsheim …</div>
 <div id="credit">Datenquelle: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (CC BY 4.0), Daten verändert</div>

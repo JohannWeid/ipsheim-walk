@@ -1,7 +1,16 @@
 // Gemeinsames Gerüst der Minispiele: Kamerafahrt zum Platz, Anzeige, Sprechblase, Kraftbalken und Aufhören.
 import * as THREE from "three";
 
-const element = (name) => document.getElementById(`game-${name}`);
+const element = (name) => document.getElementById(`game-${name}`), spot = new THREE.Vector3();
+
+/** Stellt eine Sprechblase rechts neben einen Punkt in der Welt, aside ist der Abstand in Bildhöhen. Hinter der Kamera ist sie unsichtbar. */
+export function pin(bubble, camera, at, aside) {
+  camera.updateMatrixWorld();
+  spot.copy(at).project(camera);
+  bubble.style.visibility = spot.z < 1 ? "" : "hidden";
+  bubble.style.left = `${Math.max(20, Math.min(innerWidth - bubble.offsetWidth - 12, (spot.x / 2 + 0.5) * innerWidth + 24 + innerHeight * aside))}px`;
+  bubble.style.top = `${Math.max(12, Math.min(innerHeight - bubble.offsetHeight - 12, (0.5 - spot.y / 2) * innerHeight))}px`;
+}
 
 /** eye ist die Augenhöhe beim Laufen, lens() stellt den normalen Blickwinkel wieder her. */
 export function createStage({ camera, controls, heightAt, eye, lens }) {
@@ -125,12 +134,7 @@ export function createStage({ camera, controls, heightAt, eye, lens }) {
     },
 
     /** Sprechblase rechts neben einen Punkt in der Welt stellen, aside ist der Abstand in Bildhöhen. */
-    speak(x, y, z, aside = 0.05) {
-      camera.updateMatrixWorld();
-      point.set(x, y, z).project(camera);
-      bubble.style.left = `${Math.max(20, Math.min(innerWidth - bubble.offsetWidth - 12, (point.x / 2 + 0.5) * innerWidth + 24 + innerHeight * aside))}px`;
-      bubble.style.top = `${Math.min(innerHeight - bubble.offsetHeight - 12, (0.5 - point.y / 2) * innerHeight)}px`;
-    },
+    speak(x, y, z, aside = 0.05) { pin(bubble, camera, point.set(x, y, z), aside); },
     /** Wie speak, für Spiele mit bewegter Kamera: Ist der Punkt nicht im Bild, steht die Sprechblase links oben. */
     call(at, aside = 0.03) {
       camera.updateMatrixWorld();

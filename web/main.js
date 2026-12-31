@@ -10,6 +10,7 @@ import { addFritz, fritzSolids } from "./fritz.js";
 import { addGrass } from "./grass.js";
 import { addBackdrop, addGround, loadImage, readChannels } from "./ground.js";
 import { addLandmarks } from "./landmarks.js";
+import { addLocals, localSolids } from "./locals.js";
 import { createMap } from "./map.js";
 import { addPong, pongSolids } from "./pong.js";
 import { addProps, addRails } from "./props.js";
@@ -63,7 +64,7 @@ async function main() {
   const { trunks: posts, swarms } = addTrees(scene, trees);
   const things = addProps(scene, props);
   swarms.push(...flowers, ...things.swarms);
-  posts.push(...things.solids, ...pongSolids(), ...bolzenSolids(), ...fritzSolids(), ...staplerSolids(), ...addSport(scene, culling, courts, sport), ...addLandmarks(scene, culling, parts, landmarks));
+  posts.push(...things.solids, ...pongSolids(), ...bolzenSolids(), ...fritzSolids(), ...staplerSolids(), ...localSolids(), ...addSport(scene, culling, courts, sport), ...addLandmarks(scene, culling, parts, landmarks));
   addRails(scene, rails);
   addGrass(scene, { meta, heights, plants, base });
 
@@ -147,7 +148,8 @@ async function main() {
     addFritz(scene, { stage, camera, controls, heightAt, cars }), addStapler(scene, { stage, camera, controls, heightAt, gap, wallGap, cars }),
     addSwing(scene, { stage, camera, controls, heightAt }), addBar(scene, { stage, camera, controls, heightAt }),
   ];
-  const updateMap = createMap({ image: mapImage.image, extent, streets, places: games.map((g) => g.place) });
+  const places = games.map((g) => g.place), map = createMap({ image: mapImage.image, extent, streets, places });
+  const locals = addLocals(scene, { camera, heightAt, places, aim: map.aim });
 
   // Auf langsamen Grafikkarten die Auflösung schrittweise senken
   let slow = 0, frames = -180, hazy = false; // das Ruckeln nach dem Laden zählt nicht
@@ -180,7 +182,7 @@ async function main() {
     time.value += dt;
     if (raw < 0.25) adapt(raw);
     const action = controls.pressed(), game = games.find((g) => g.playing), walking = !cars.driving && !game;
-    const chat = walking && games.find((g) => g.near(p.x, p.z)), near = walking && !chat && cars.near(p.x, p.z);
+    const chat = walking && games.find((g) => g.near(p.x, p.z)), local = walking && !chat && locals.near(p.x, p.z), near = walking && !chat && !local && cars.near(p.x, p.z);
     if (game) {
       if (controls.active()) game.play(dt, controls.held(), action);
     } else if (cars.driving && controls.active()) {
@@ -191,17 +193,19 @@ async function main() {
         camera.rotation.set(0, spot.yaw, 0);
       }
     } else if (action && chat) chat.start();
+    else if (action && local) locals.talk(local);
     else if (action && near) cars.enter(near);
     else if (!cars.driving) walk(dt);
-    controls.offer(game ? game.prompt : cars.driving ? cars.slow && "Aussteigen" : chat ? chat.greet ?? "Ansprechen" : near && "Einsteigen");
+    controls.offer(game ? game.prompt : cars.driving ? cars.slow && "Aussteigen" : chat ? chat.greet ?? "Ansprechen" : local ? locals.prompt : near && "Einsteigen");
     for (const g of games) g.update(dt);
+    locals.update(dt, walking);
     tipsy.update(controls.active() ? dt : 0);
 
     culling.update(p.x, p.z);
     for (const swarm of swarms) swarm.update(p.x, p.z);
     moveSky(p);
     const { x, z, yaw } = cars.driving ?? { x: p.x, z: p.z, yaw: camera.rotation.y - Math.PI };
-    updateMap(x, z, yaw + Math.PI);
+    map.update(x, z, yaw + Math.PI);
     if (hazy !== tipsy.dizzy) {
       hazy = tipsy.dizzy;
       sharpen();

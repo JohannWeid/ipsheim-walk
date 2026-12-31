@@ -2,6 +2,7 @@ import { streetFinder } from "./streets.js";
 
 const BASE = 1.5; // Pixel pro Meter im vorbereiteten Kartenbild
 const MINI = 0.9; // Bildschirmpixel pro Meter in der Minikarte
+const THERE = 14; // so nah am Ziel ist man da
 
 /** Zeichen der besonderen Orte, gezeichnet in einen Kreis mit Radius 1. */
 const ICONS = {
@@ -90,9 +91,10 @@ const ICONS = {
 /**
  * Minikarte oben rechts (Norden oben) mit Straßenname, Taste M oder Antippen öffnet die ganze Karte.
  * places sind besondere Orte {name, icon, x, z}. Liegen sie außerhalb der Minikarte, zeigt ihr Zeichen am Rand die Richtung.
+ * Liefert update(x, z, Blickrichtung) für jedes Bild und aim(Ort): Der ist dann größer und die Entfernung steht dabei, bis man dort ist.
  */
 export function createMap({ image, extent: [minX, minZ, maxX, maxZ], streets, places }) {
-  const panel = document.getElementById("map"), caption = document.getElementById("street");
+  const panel = document.getElementById("map"), caption = document.getElementById("street"), distance = document.getElementById("goal");
   const mini = panel.querySelector("canvas"), big = document.getElementById("bigmap");
   const width = maxX - minX, height = maxZ - minZ;
   const streetAt = streetFinder(streets);
@@ -139,11 +141,19 @@ export function createMap({ image, extent: [minX, minZ, maxX, maxZ], streets, pl
     }
   }
 
-  function drawPlace(c, { icon }, px, py, radius) {
-    const { ground, draw } = ICONS[icon];
+  let goal = null; // Ort, zu dem man gerade unterwegs ist
+  function drawPlace(c, place, px, py, radius) {
+    const { ground, draw } = ICONS[place.icon];
     c.save();
     c.translate(px, py);
     c.scale(radius, radius);
+    if (place === goal) {
+      c.scale(1.3, 1.3);
+      c.beginPath();
+      c.arc(0, 0, 1.3, 0, 6.3);
+      c.fillStyle = "#e2553f";
+      c.fill();
+    }
     c.beginPath();
     c.arc(0, 0, 1, 0, 6.3);
     c.fillStyle = ground;
@@ -224,12 +234,23 @@ export function createMap({ image, extent: [minX, minZ, maxX, maxZ], streets, pl
   layout();
   panel.hidden = false;
 
+  function aim(place) {
+    goal = place;
+    distance.hidden = !goal;
+    last = [];
+    if (open) layout();
+  }
   /** Aufruf je Bild; gezeichnet wird höchstens 20-mal pro Sekunde und nur, wenn sich etwas bewegt hat. */
-  return function update(x, z, yaw) {
+  function update(x, z, yaw) {
     if (Math.abs(x - last[0]) < 0.05 && Math.abs(z - last[1]) < 0.05 && Math.abs(yaw - last[2]) < 0.005) return;
     if (last.length && performance.now() - drawn < 50) return;
     last = [x, z, yaw];
     drawn = performance.now();
+    if (goal) {
+      const far = Math.hypot(goal.x - x, goal.z - z);
+      if (far < THERE) aim(null);
+      else distance.textContent = `${goal.name}: ${Math.round(far / 10) * 10} m`;
+    }
     if (open) {
       const c = big.getContext("2d");
       c.drawImage(still, 0, 0);
@@ -246,8 +267,10 @@ export function createMap({ image, extent: [minX, minZ, maxX, maxZ], streets, pl
       return [p, size / 2 + dx * k, size / 2 + dz * k];
     });
     drawLabels(c, 11 * ratio, (lx, lz) => [size / 2 + (lx - x) * s, size / 2 + (lz - z) * s], marks.map(([, px, py]) => [px, py]));
-    for (const [p, px, py] of marks) drawPlace(c, p, px, py, radius);
+    for (const [p, px, py] of marks) if (p !== goal) drawPlace(c, p, px, py, radius);
+    for (const [p, px, py] of marks) if (p === goal) drawPlace(c, p, px, py, radius); // das Ziel liegt obenauf
     drawPlayer(c, size / 2, size / 2, yaw, 9 * ratio);
     caption.textContent = streetAt(x, z) || "außerhalb der Straßen";
-  };
+  }
+  return { update, aim };
 }

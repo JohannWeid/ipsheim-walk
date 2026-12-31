@@ -40,7 +40,8 @@ const clown = (m) => {
   lump(m, [0.024, 0.024, 0.024], [0, 0.128, 0.128], RED);
 };
 const fangs = (m) => both((s) => m.add(new THREE.ConeGeometry(0.006, 0.022, 4).rotateX(Math.PI), WHITE, { at: [s * 0.017, 0.068, 0.108] }));
-const pumpkin = (m) => {
+/** Kürbis mit Gesicht, als Kopf oder als Laterne. */
+export const pumpkin = (m) => {
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * 6.283;
     lump(m, [0.078, 0.162, 0.078], [Math.sin(a) * 0.09, 0.15, Math.cos(a) * 0.09], i % 2 ? ORANGE : 0xe2741f, 2);
