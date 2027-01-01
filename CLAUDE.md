@@ -84,10 +84,12 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumla
   Schattenkarte, denn die in jedem Bild neu zu rechnen kostet 8 ms. person.hang hängt die Figur an der Hüfte auf (Schaukel, Flug),
   statues() backt eine Figur in mehreren festen Haltungen zu Netzen für viele Zuschauer. Verkleidungen stehen in web/costumes.js und hängen über
   gear (Kopf) und wear (Oberkörper) am Aussehen. Frei gestaltet: keine Fotos und keine Namen ins Repo.
-- Leute im Ort: web/locals.js, sieben erfundene Figuren, die auf die Minispiele hinweisen. LOCALS: Platz in Spielkoordinaten (vom Startpunkt in
-  config.json abhängig), Aussehen, Ding daneben, Sprüche. tips nennt das Spiel mit dem Namen aus place, der muss genau passen. Kommt ein Minispiel
-  dazu, auch TIPS (Marktfrau) ergänzen. Das Gespräch läuft ohne stage, die Blase ist #chat, der Spieler kann weitergehen. Ab NEAR Metern ist jede Figur
-  nur ein Netz (statues), das spart Zeichenaufträge. aim in web/map.js hebt das Ziel hervor, bis man dort ist (THERE).
+- Leute im Ort: web/locals.js, sechzehn erfundene Figuren, die auf die Minispiele hinweisen. LOCALS: Platz in Spielkoordinaten (vom Startpunkt in
+  config.json abhängig), Aussehen, Ding daneben, Sprüche, Haltung (idle, für Bewegung eine Funktion der Zeit). tips nennt das Spiel mit dem Namen aus
+  place, der muss genau passen, null ist ein allgemeiner Hinweis. Kommt ein Minispiel dazu, auch TIPS (Marktfrau) ergänzen. onBench setzt jemanden auf
+  eine Bank aus props.bin (FOUNTAIN, nach Änderungen an den Kleinteilen nachprüfen). Das Gespräch läuft ohne stage, die Blase ist #chat, der Spieler kann
+  weitergehen. Ab NEAR Metern (LIVELY, wer sich bewegt) ist jede Figur nur ein Netz (person.bake), das spart Zeichenaufträge. Neue Plätze: frei von
+  Straße, Türen und mindestens 5 m neben der Fritz-Strecke. aim in web/map.js hebt das Ziel hervor, bis man dort ist (THERE).
 - Bierpong: web/pong.js, vor der Kaubenheimer Straße 11. Gerechnet wird in Tischkoordinaten, launch() liefert den Wurf, der genau am
   Ziel landet. Schwierigkeit: SKILL, CHARGE, REACH, HAND (Wackeln mit Schwips).
 - Schwips: web/tipsy.js. Wessen Becher beim Bierpong getroffen wird, der trinkt ihn (drink). level von 0 bis 1 lässt das Bild schwanken und doppelt

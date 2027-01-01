@@ -20,7 +20,7 @@ const cat = (m) => both((s) => {
 });
 const witchHat = (m) => m.rod(0.225, 0.014, [0, 0.262, -0.01], BLACK, { sides: 16, turn: [-0.08, 0, 0] }).rod(0.122, 0.055, [0, 0.29, -0.012], 0x9a4fd0, { top: 0.108, sides: 12 })
   .rod(0.108, 0.2, [0, 0.41, -0.02], BLACK, { top: 0.05, sides: 12, turn: [-0.08, 0, 0.05] }).rod(0.052, 0.14, [-0.03, 0.56, -0.045], BLACK, { top: 0.004, sides: 10, turn: [-0.35, 0, 0.42] });
-const strawHat = (m) => m.add(new THREE.CylinderGeometry(0.235, 0.225, 0.018, 16).scale(1, 1, 0.86), STRAW, { at: [0, 0.255, -0.005], turn: [-0.1, 0, 0] })
+export const strawHat = (m) => m.add(new THREE.CylinderGeometry(0.235, 0.225, 0.018, 16).scale(1, 1, 0.86), STRAW, { at: [0, 0.255, -0.005], turn: [-0.1, 0, 0] })
   .rod(0.125, 0.11, [0, 0.31, -0.015], STRAW, { top: 0.098, sides: 12 }).rod(0.128, 0.03, [0, 0.276, -0.012], RED, { sides: 12 });
 /** Weiße Torwartmaske mit Löchern. */
 const mask = (m) => {

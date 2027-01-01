@@ -212,9 +212,11 @@ export function addPerson(scene, { x, y, z, yaw, size = 1, lively = false, groun
     mesh(parts.shin, knee);
     return { shoulder, elbow, leg, knee, hand: joint(elbow, 0, -0.355, 0.01), foot: joint(knee, 0, -0.42, 0) };
   });
+  root.visible = false; // bis zum ersten update, sonst steht sie so lange im Ursprung, also am Startpunkt
   scene.add(root);
   const shade = lively && grounded && silhouette(), slant = Math.hypot(SUN.x, SUN.z) / SUN.y, top = new THREE.Vector3();
   if (shade) {
+    shade.visible = false;
     shade.rotation.y = Math.atan2(-SUN.x, -SUN.z);
     scene.add(shade);
   }
@@ -223,12 +225,18 @@ export function addPerson(scene, { x, y, z, yaw, size = 1, lively = false, groun
   const goal = { ...REST }, now = { ...REST };
   return {
     joints: { hips, pelvis, chest, head, right, left },
-    pose: null, // Abweichungen von der Ruhehaltung
+    pose: null, // Abweichungen von der Ruhehaltung, mit waves: true winkt sie trotzdem zur Begrüßung
     pace: 9, // wie schnell sie in die Pose geht
     slide: 0, // seitlich versetzt, in Metern
     lift: 0, // Sprunghöhe
     shown: true,
     hang: null, // {x, y, z, tip}: Die Hüfte hängt an diesem Punkt statt über dem Boden, tip kippt die ganze Figur um sie nach vorn
+    /** Die jetzige Haltung als ein einziges Netz in Weltkoordinaten, ohne Gelenke. */
+    bake() {
+      const pieces = [];
+      root.traverse((part) => part.isMesh && pieces.push(part.geometry.clone().applyMatrix4(part.matrixWorld)));
+      return mergeGeometries(pieces);
+    },
     /** Setzt sie um, y ist die Bodenhöhe. */
     move(...to) { [x, y, z, yaw] = to; },
     /** eye ist der Punkt, den sie anschaut. */
@@ -236,7 +244,10 @@ export function addPerson(scene, { x, y, z, yaw, size = 1, lively = false, groun
       const away = Math.hypot(eye.x - x, eye.z - z), { pose } = this;
       root.visible = this.shown && away < RANGE;
       if (shade) shade.visible = root.visible;
-      if (!root.visible) return;
+      if (!root.visible) {
+        greeted = false;
+        return;
+      }
       clock += dt;
       if (away > 14) greeted = false;
       if (away < 9 && !greeted) [greeted, greeting] = [true, 2.6];
@@ -246,9 +257,9 @@ export function addPerson(scene, { x, y, z, yaw, size = 1, lively = false, groun
         goal.yaw = Math.max(-1.1, Math.min(1.1, wrap(Math.atan2(eye.x - x, eye.z - z) - yaw)));
         goal.tilt = Math.max(-0.4, Math.min(0.4, -Math.atan2(eye.y - y - 1.68 * size, away)));
       }
-      const waving = greeting > 0 && !pose;
-      if (waving) Object.assign(goal, { rz: -2.3, re: 0 });
+      const waving = greeting > 0 && (!pose || pose.waves);
       Object.assign(goal, pose);
+      if (waving) Object.assign(goal, { rx: 0, ry: 0, rz: -2.3, re: 0 });
       const k = 1 - Math.exp(-dt * this.pace), breath = Math.sin(clock * 1.7) * 0.02;
       for (const key in REST) now[key] += (goal[key] - now[key]) * k;
       root.position.set(x + Math.cos(yaw) * this.slide, y + this.lift, z - Math.sin(yaw) * this.slide);
@@ -288,10 +299,8 @@ export function statues(look, poses, size = 1) {
   const holder = new THREE.Group(), person = addPerson(holder, { x: 0, y: 0, z: 0, yaw: 0, size, lively: true, grounded: false }, look);
   person.pace = 1e3;
   return poses.map((pose) => {
-    const parts = [];
     person.pose = { yaw: 0, tilt: 0, ...pose };
     person.update(1, { x: 0, y: 1.6, z: 5 });
-    holder.traverse((part) => part.isMesh && parts.push(part.geometry.clone().applyMatrix4(part.matrixWorld)));
-    return mergeGeometries(parts);
+    return person.bake();
   });
 }

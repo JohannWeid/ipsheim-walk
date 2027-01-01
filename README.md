@@ -44,7 +44,8 @@ Karte antippen = ganze Karte. Zum Ausprobieren im selben WLAN `http://<IP-Adress
 Autos: In jedes geparkte Auto kann man einsteigen, das erste steht gleich beim Startpunkt. Gefahren wird mit WASD
 oder dem linken Daumen (vor = Gas, zurück = bremsen und rückwärts). Aussteigen geht, sobald der Wagen langsam ist.
 
-Leute: Im Ort stehen sieben Leute, die man mit E ansprechen kann. Jeder erzählt von einem Minispiel und zeigt in die Richtung. Das Ziel ist dann
+Leute: Im Ort sind sechzehn Leute unterwegs, die man mit E ansprechen kann. Jeder erzählt von einem Minispiel und zeigt in die Richtung, manche
+haben beim zweiten Mal noch einen anderen Tipp. Das Ziel ist dann
 auf der Karte hervorgehoben, und unter der Minikarte steht die Entfernung (Luftlinie). Die Marktfrau gleich beim Startpunkt kennt alle sechs
 Spiele und nennt bei jedem Gespräch das nächste.
 
