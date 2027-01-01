@@ -32,7 +32,7 @@ function remember(raw) {
 }
 
 function ask(overlay) {
-  overlay.innerHTML = `<form class="card"><h1>Ipsheim zu Fuß</h1><p><label for="password">Wie heißt das Passwort?</label></p>
+  overlay.innerHTML = `<form class="card"><h1>IpsheimerSchabernack</h1><p><label for="password">Wie heißt das Passwort?</label></p>
     <p><input id="password" type="password" autocomplete="current-password" required> <button>Los</button></p><p id="password-note" role="status"></p></form>`;
   const form = overlay.querySelector("form"), input = form.querySelector("input"), button = form.querySelector("button"), note = form.querySelector("#password-note");
   input.focus();

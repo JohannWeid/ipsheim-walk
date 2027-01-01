@@ -29,7 +29,7 @@ export function createControls(camera, canvas, overlay) {
   let moves = [], swipe = null, pace = 1; // swipe: Ausgangspunkt und letzte Richtung, pace: wie schnell sich der Blick dreht
   const active = () => touching || mouse.isLocked;
 
-  overlay.innerHTML = `<div class="card"><h1>Ipsheim zu Fuß</h1>${matchMedia("(pointer: coarse)").matches ? TOUCH_HELP : DESKTOP_HELP}</div>`;
+  overlay.innerHTML = `<div class="card"><h1>IpsheimerSchabernack</h1>${matchMedia("(pointer: coarse)").matches ? TOUCH_HELP : DESKTOP_HELP}</div>`;
 
   function release() {
     keys.clear();
