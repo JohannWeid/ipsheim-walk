@@ -13,11 +13,12 @@ import tifffile
 from lxml import etree
 from scipy import ndimage
 
+import station
 from backdrop import write_backdrop
 from common import OUT, RAW, load_config, products
 from facades import ROOF_RES, Site, build_facades, kind_of, raster_at, roof_raster
 from ground import Grid, base_color, build_fields, find_solar, number_fields, surface_heights, write_ground
-from landmarks import LOOKS, carve, pave, remodel, tidy, write_landmarks
+from landmarks import LOOKS, NO_CHIMNEY, REPLACED, carve, pave, remodel, tidy, write_landmarks
 from landuse import read_axes, read_land_use
 from playground import FREE, add_grounds, keep_clear, play_area
 from props import KINDS, place_props
@@ -249,6 +250,8 @@ def build_buildings(bbox, names, origin, terrain, rgb):
             if kind == "church":
                 color = WALL_COLORS[0]
             color, real_tiles, board = LOOKS.get(name, (color, None, None))
+            if name in REPLACED:
+                surfaces["WallSurface"], surfaces["RoofSurface"] = [], []
             if kind == "canopy":
                 sides = [canopy_frame(surfaces["WallSurface"], terrain, bbox)]
             else:
@@ -267,7 +270,7 @@ def build_buildings(bbox, names, origin, terrain, rgb):
                     bridge_tris.append(local(tris, origin).reshape(-1, 3))
             else:
                 shade = tile_color(roof_color(ground, rgb, bbox), rng) if ground is not None else CANOPY_COLOR
-                tops.append(([rings for rings, _ in covers], kind, area, count, real_tiles or shade, board))
+                tops.append(([rings for rings, _ in covers], "barn" if name in NO_CHIMNEY else kind, area, count, real_tiles or shade, board))
                 if solid:
                     roof_tris += [tris for _, tris in covers]
             outlines += [rings[0][:, :2] for rings in surfaces["GroundSurface"]]
@@ -296,10 +299,8 @@ def build_buildings(bbox, names, origin, terrain, rgb):
         data = np.concatenate(parts) if parts else np.zeros((0, width))
         data.astype(dtype).tofile(OUT / filename)
     (OUT / "footprints.json").write_text(json.dumps(footprints))
-    # [Rasterzelle, Höhe]: hier läuft man auf der Brücke statt im Bachbett
-    (OUT / "decks.json").write_text(json.dumps([[c, round(h - origin[2], 2)] for c, h in decks.items()]))
     return {"count": count, "outlines": outlines, "bridges": bridges, "houses": houses, "smoke": smoke, "footprints": footprints,
-            "roofs": raster}
+            "roofs": raster, "decks": decks}
 
 
 def tiles(product, names):
@@ -371,12 +372,12 @@ def plant(w, soil):
     peaks bleiben die Kronengipfel. Nach ihnen richten sich die erfundenen Kleinteile, damit deren fester Zufall gleich bleibt.
     """
     f, house = w["fields"], ndimage.distance_transform_edt(~w["built"]) / RES
-    ways = np.minimum.reduce([f["road"], f["walk"], open_path(w), f["rail"] - 1, keep_clear(w)])
+    ways = np.minimum.reduce([f["road"], f["walk"], open_path(w), f["rail"] - 1, keep_clear(w), station.off_limits(w)])
     w["trees"] = clear_ways(w["peaks"], ways, f["water"], (house < 1) | (f["paved"] < 0.3), w["bbox"], soil)
     write_points("trees.bin", w["trees"], w["origin"])
     known = {tuple(p) for p in w["peaks"][:, :2]}
     w["shifted"] = np.array([t[:2] for t in w["trees"] if tuple(t[:2]) not in known]).reshape(-1, 2)
-    w["cleared"] = FREE if present(w) else []
+    w["cleared"] = [*(FREE if present(w) else []), *(station.CLEAR if station.here(w) else [])]
 
 
 def furnish(w):
@@ -384,16 +385,21 @@ def furnish(w):
     bbox, origin, grid, site, houses = w["bbox"], w["origin"], w["grid"], w["site"], w["town"]["houses"]
     e, n, _ = origin
     color_ground(w)
-    write_sport(w, OUT)
+    write_sport(w, OUT, station.markings(w))
     w["paving"], materials = pave(w)
     add_grounds(w)
-    write_ground(OUT, grid, {**w["fields"], "path": w["paths"], "paved": w["paving"]}, materials, w["base"], w["built"], w["solar"], w["trees"], w["surface"], origin)
+    lots, materials = station.repaint(w, materials)
+    write_ground(OUT, grid, {**w["fields"], "path": w["paths"], "paved": w["paving"], "private": lots}, materials, w["base"], w["built"], w["solar"], w["trees"], w["surface"], origin)
     # facades.bin: x, y, z, Drehung, Breite, Höhe, Art, Rot, Grün, Blau
     openings, owner = build_facades(houses, site)
     facade_count = write_points("facades.bin", remodel(openings, owner, houses), origin)
-    write_landmarks(w, OUT, [(play_area, "1672325")])
+    write_landmarks(w, OUT, [(play_area, "1672325"), (station.area, station.STATION)])
+    # [Rasterzelle, Höhe]: hier läuft man auf Brücke, Steg oder Bahnsteig statt auf dem Gelände darunter
+    decks = dict(w["town"]["decks"])
+    deck_cells(w["landmarks"].decks, bbox, decks)
+    (OUT / "decks.json").write_text(json.dumps([[c, round(h - origin[2], 2)] for c, h in decks.items()]))
     # props.bin: x, y, z, Art, Drehung, Länge, Höhe, Anstieg über die Länge, Ton (siehe tools/props.py)
-    prop_count = write_points("props.bin", tidy(place_props(w, openings, OUT), w, KINDS), origin)
+    prop_count = write_points("props.bin", np.concatenate([tidy(place_props(w, openings, OUT), w, KINDS), station.parked(w)]), origin)
     street_count = write_streets(build_streets(houses, site), origin)
     meta = {
         "columns": w["surface"].shape[1], "rows": w["surface"].shape[0],

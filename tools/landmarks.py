@@ -1,4 +1,4 @@
-"""Nachgebaute Häuser: Weingut Hofmann und die Gebäude rund um die Minispiele.
+"""Nachgebaute Häuser: Weingut Hofmann, der Bahnhof (siehe station.py) und die Gebäude rund um die Minispiele.
 
 Form und Lage kommen wie überall aus LoD2. Farben, Fenster, Türen, Fachwerk, Loggia, Balkon, Zäune und Vordächer sind hier von Hand
 nach Ansichten der echten Häuser eingetragen (nur Maße und Farben, keine Bilder). Bei den Hütten am Sportplatz gab es keine
@@ -16,7 +16,7 @@ import numpy as np
 from scipy import ndimage
 from scipy.spatial import cKDTree
 
-from facades import (ARCHED, BAND, BLUE, BROWN, DOOR, GARAGE, GLASS, MUNTIN, NARROW, PLANKS, ROLLER, SHUTTER, SMALL, WHITE, WINDOW, facades_of)
+from facades import (ARCHED, BAND, BLUE, BROWN, DOOR, GARAGE, GATE, GLASS, MUNTIN, NARROW, PLANKS, ROLLER, SHUTTER, SMALL, WHITE, WINDOW, facades_of)
 from ground import field_from_mask, height_on
 from surface import MATERIALS
 
@@ -28,6 +28,8 @@ STONE, CONCRETE, STEEL, CREAM = (206, 180, 140), (188, 184, 176), (176, 182, 188
 IVY, HEDGE, ROSE, GERANIUM, VIOLET = (104, 150, 72), (92, 140, 72), (232, 132, 150), (222, 66, 54), (150, 92, 186)
 RUST, MAUVE = (164, 90, 52), (184, 142, 134)
 
+REPLACED = ("8204115",)  # Überdachung am Bahnhof, station.py zeichnet sie genauer
+NO_CHIMNEY = ("1672097",)
 # Je Haus: Putz, Ziegel, Traufbrett
 LOOKS = {
     # Weingut Hofmann, Oberndorfer Straße 20: Wohnhaus, Scheune mit Vinothek, Garagenbau
@@ -61,6 +63,10 @@ LOOKS = {
     "1672494": ((166, 120, 84), (124, 80, 68), (240, 234, 220)),
     "1672493": ((178, 130, 92), (164, 84, 68), (124, 88, 68)),
     "0107812": ((244, 236, 218), (118, 80, 70), (250, 248, 242)),
+    # Bahnhof, Güterschuppen, das gelbe Haus gegenüber dem Parkplatz
+    "1671706": ((210, 232, 194), (190, 92, 70), (166, 174, 172)),
+    "1672097": ((246, 224, 160), (186, 82, 72), (124, 88, 68)),
+    "1671704": ((248, 222, 150), (176, 84, 68), (240, 234, 220)),
 }
 
 
@@ -132,6 +138,22 @@ FRONTS = {
     ("1672493", 125): [(PLANKS, 6.6, 0.3, 1.0, 2.05, (110, 146, 104))], ("1672493", 305): [*row(BROWN, (2.4, 5.7), 1.2, 1.3, 0.9)],
     ("0107812", 166): [*row(GARAGE, (2.4, 5.6), 0.1, 2.7, 2.3, (110, 146, 104)), (PLANKS, 8.9, 0.1, 1.0, 2.05, (110, 146, 104))],
     ("0107812", 256): [(BROWN, 2.8, 1.2, 1.2, 1.0, WHITE)],
+    # Bahnhof: Giebel zum Bahnsteigende, Gleisseite mit Türen unter dem Vordach, dann der Anbau
+    ("1671706", 222): [*row(MUNTIN, (3.25, 7.25), 1.45, 1.05, 1.9), *row(MUNTIN, (3.25, 7.25), 5.55, 1.02, 1.75)],
+    ("1671706", 42.6): [*row(MUNTIN, (3.25, 7.25), 1.45, 1.05, 1.9), *row(MUNTIN, (3.25, 7.25), 5.55, 1.02, 1.75)],
+    ("1671706", 132.5): [*row(DOOR, (2.05, 9.05), 0.15, 1.25, 2.6, (126, 140, 92)), *row(MUNTIN, (5.55,), 1.45, 1.05, 1.9), *row(MUNTIN, (2.05, 5.55, 9.05), 5.55, 1.02, 1.75)],
+    ("1671706", 312.7): row(MUNTIN, (2.05, 5.55, 9.05), 5.55, 1.02, 1.75),
+    ("1671706", 319.3, 28.4): [*row(WINDOW, (3.2, 6.4, 9.6, 15.6, 18.8, 22.0, 25.2), 1.05, 1.5, 1.4), (DOOR, 12.6, 0.1, 1.2, 2.3, (126, 140, 92))],
+    ("1671706", 309, 8.13): row(WINDOW, (2.4, 5.7), 1.05, 1.5, 1.4),
+    ("1671706", 219, 8.32): row(WINDOW, (2.4, 5.9), 1.05, 1.5, 1.4),
+    ("1671706", 139.4, 9.63): row(GLASS, (2.0, 4.8, 7.6), 0.15, 2.2, 2.4),
+    ("1671706", 139.4, 6.89): row(GLASS, (2.0, 4.9), 0.15, 2.2, 2.4),
+    ("1671706", 128.8, 8.16): row(WINDOW, (2.3, 5.8), 1.05, 1.4, 1.4),
+    # Güterschuppen: Gleisseite, Straße mit Ladetoren, Giebel (am nordöstlichen die Toiletten)
+    ("1672097", 132.9): [*row(MUNTIN, (2.43, 10.94, 19.44, 27.95), 1.55, 1.7, 1.45), *row(GATE, (6.68, 15.19, 23.7), 0.72, 2.6, 2.55, (150, 104, 72))],
+    ("1672097", 312.9): [*row(GATE, (5.5, 20.75, 23.65), 1.0, 2.3, 2.6, (150, 104, 72)), *row(MUNTIN, (1.5, 10.1, 12.9, 15.7, 28.4), 1.85, 1.0, 1.5)],
+    ("1672097", 223.2): row(MUNTIN, (2.2, 5.76), 1.75, 1.0, 1.5),
+    ("1672097", 42.8): [*row(DOOR, (1.7, 3.6), 0.1, 1.0, 2.15, (150, 158, 150)), *row(MUNTIN, (6.1,), 1.75, 1.0, 1.5)],
 }
 # Löcher in Wänden: u von bis, z von bis
 HOLES = {("1672348", 62): (5.95, 9.95, 0.1, 6.15), ("1672255", 34): (6.95, 9.75, 0.06, 2.6)}
@@ -201,6 +223,7 @@ class Kit:
     def __init__(self, w):
         self.surface, self.bbox, self.houses = w["surface"], w["bbox"], marked(w["town"]["houses"])
         self.parts, self.signs, self.solids, self.random = [], [], [], random.Random(20)
+        self.decks = []  # Dreiecke (Ost, Nord, Höhe), auf denen man läuft: Steg und Bahnsteig
 
     def soil(self, x, z):
         return float(height_on(self.surface, self.bbox, ANCHOR[0] + x, ANCHOR[1] - z))
@@ -773,7 +796,7 @@ def tidy(rows, w, kinds):
         out, u = rows[:, :2] @ front.normal - front.offset, rows[:, :2] @ front.right - front.u0
         drop |= (u > -0.3) & (u < front.width + 0.3) & (out > -0.5) & (out < np.where(plant, 1.0, 2.6)) & ~np.isin(names, FIXED)
     if len(solids):
-        near = np.array([np.hypot(*(solids[:, :2] - p).T).min() for p in points])
+        near, _ = cKDTree(solids[:, :2]).query(points)
         drop |= (near < 0.75) & ~np.isin(names, FIXED)
     if "1672348" in houses:
         rows[inside(points, TRELLIS) & (names == "picket"), 3] = kinds.index("lattice")

@@ -38,7 +38,8 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumla
   Breite echt oder geschätzt. Gehsteige gibt es, wo die Straßenfläche breiter ist als die Fahrbahn und kein Grünstreifen liegt.
 - Zäune stehen an der Grundstücksgrenze, nicht am Gehsteig (fences in props.py).
 - Dächer: tools/roofs.py ergänzt Überstand, Traufbrett und Kamin, Ziegelfarbe nach dem Luftbild.
-- Brücken (Funktion 53001_1800) sind keine Hindernisse: build.py schreibt ihre Fahrbahnhöhe nach decks.json.
+- Brücken (Funktion 53001_1800) sind keine Hindernisse: build.py schreibt ihre Fahrbahnhöhe nach decks.json. Auch Steg und Bahnsteigkante aus
+  station.py stehen dort (kit.decks).
 - Gebäude, deren Boden über dem Gelände liegt, bekommen einen Sockel (skirt in build.py).
 - Bäume: tools/trees.py findet sie aus DOM20 minus DGM1, geprüft am Grün des Luftbilds (Höhe, Kronenradius
   und Farbton sind echt, die Kronenform nicht). Stämme sind Hindernisse. Nadelbäume werden nicht unterschieden.
@@ -55,7 +56,8 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumla
   dahinter erfundene Hügelketten.
 - Fassaden: tools/facades.py setzt Fenster, Türen, Tore und Läden nach Nutzung, Adresse, Traufhöhe und danach,
   was vor der Wand liegt. Nicht echt, nur plausibel. Fester Zufall je Gebäude. Alle Bilder in einem Atlas (web/facades.js).
-- Nachgebaute Häuser: tools/landmarks.py (Weingut Hofmann, Kaubenheimer Straße rund um Nr. 11, Waldstraße 30, 28, 13 und Friedhofskirche, Festhalle).
+- Nachgebaute Häuser: tools/landmarks.py (Weingut Hofmann, Kaubenheimer Straße rund um Nr. 11, Waldstraße 30, 28, 13 und Friedhofskirche, Festhalle,
+  Bahnhof mit Güterschuppen).
   LOOKS: Farben je LoD2-Kennung, FRONTS: Fenster und Türen je Wand in Metern, HOLES: Loggia und Durchgang, PAVED: Höfe, die das Luftbild nicht
   richtig zeigt, CLEARED: Höfe ohne erfundene Dinge. Alles Weitere (Fachwerk, Balkon, Zäune,
   Pflanzen, Schilder) sind Grundkörper, die winery, pong_corner, fritz_home und sports_ground setzen, gezeichnet in web/landmarks.js.
@@ -66,6 +68,12 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumla
   Art und Aussehen der Geräte nach Ansichten, Kiesflächen und Hügel nach Luftbild und Gelände, die genaue Verteilung ist geschätzt.
   Gezeichnet wird alles als Teile in landmarks.bin (je Teil 40 Byte), Kies liegt im Feld path, Pflaster in paving. FREE: hier weder Bäume noch
   Erfundenes, darin auch RUN, eine Ecke der Fritz-Strecke. Schriftzug, Bänke und Fahrradständer an der Halle sind erfunden.
+- Bahnhof und das Stück bis zur Festhalle: tools/station.py (Bahnhofsgebäude, Bahnsteig, Wartehaus, Güterschuppen, Fahrradstand, Pumpe, Parkplatz mit
+  Ladesäule, zwei Bahnübergänge, Steg). Lage und Maße nach Luftbild, Gelände und Oberflächenmodell, Aussehen nach Ansichten. Geschätzt: Giebel und
+  Straßenseite des Schuppens, Anbau des Bahnhofs, Schranken. Der Steg ist erfunden, der Fußweg aus den amtlichen Daten liefe sonst durch den Bach.
+  beside(s, off) rechnet neben dem Gleis, lot(u, v) auf dem Parkplatz. FLOORS: Beläge, MEADOWS: Wiese, CLEAR: nichts Erfundenes, BAYS und PARKED:
+  Buchten und abgestellte Autos. repaint() ändert Beläge, markings() die gemalten Flächen in courts.bin. REPLACED in landmarks.py blendet ein Gebäude der
+  LoD2-Daten aus, das hier genauer gezeichnet wird. Kein Logo der Bahn, kein Zug.
 - Überdachungen (51009_1610) sind offen gezeichnet und begehbar.
 - build.py sortiert Wand und Dach nach Neigung statt nach Bezeichnung und schließt Löcher: Bei einigen Gebäuden
   (z. B. Marktplatz 12) sind die LoD2-Daten fehlerhaft.

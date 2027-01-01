@@ -3,8 +3,8 @@ import * as THREE from "three";
 import { paint } from "./facades.js";
 import { painted, splitTriangles } from "./style.js";
 
-const TONES = [0xc0604c, 0xded4c2, 0xecd6a4, 0xf6f2e8, 0xf2d070]; // Tartan, Platten, Sand, weiße und gelbe Linien, wie in tools/sport.py
-const LINES = 3; // ab diesem Ton sind es Linien
+const TONES = [0xc0604c, 0xded4c2, 0xecd6a4, 0xccc4b8, 0xf6f2e8, 0xf2d070, 0x9c948c]; // Tartan, Platten, Sand, Parkbucht, weiße und gelbe Linien, Trennreihe, wie in tools/sport.py
+const LINES = 4; // ab diesem Ton sind es Linien
 const HIGH = 0.9, LOW = 0.06, THICK = 0.07; // Ober- und Unterkante der Banden, Stärke
 
 // Alles erfunden: keine echten Firmen

@@ -48,7 +48,7 @@ const PAINT = /* glsl */ `
   cobble = mix(cobble, court, cover(lots.x, aa));
   cobble = mix(cobble, rgb(172.0, 164.0, 154.0) * sett, cover(abs(lots.x) - 0.11, aa) * near); // Steinreihe an der Grundstücksgrenze
   col = mix(col, cobble, cover(yard, aa));
-  col = mix(col, rgb(158.0, 138.0, 118.0) * (0.55 + 0.6 * stone.b), cover(b.z + wobble * 0.5, aa));
+  col = mix(col, rgb(160.0, 154.0, 148.0) * (0.55 + 0.6 * stone.b), cover(b.z + wobble * 0.5, aa));
 
   // Gehsteig mit Bordstein
   vec3 slab = rgb(232.0, 220.0, 198.0) * mix(0.97, mix(0.8, 1.05, stone.g), near) * mix(0.94, 1.03, smoothstep(0.4, 0.6, n2.g));

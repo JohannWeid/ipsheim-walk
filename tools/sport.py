@@ -15,9 +15,9 @@ from ground import PALETTE, height_on
 from landuse import CODE
 
 ANCHOR = (607279, 5487048)
-TARTAN, SLAB, SAND, WHITE, YELLOW = range(5)  # Reihenfolge wie TONES in web/sport.js
+TARTAN, SLAB, SAND, BAY, WHITE, YELLOW, JOINT = range(7)  # Reihenfolge wie TONES in web/sport.js, BAY und JOINT braucht station.py
 PAINT = {TARTAN: (190, 96, 78), SLAB: (222, 212, 194), SAND: (236, 214, 164)}  # Farbe auf der Karte und unter dem gezeichneten Belag
-LIFT = {SLAB: 0.012, TARTAN: 0.018, SAND: 0.018, WHITE: 0.03, YELLOW: 0.03}
+LIFT = {SLAB: 0.012, TARTAN: 0.018, SAND: 0.018, BAY: 0.012, WHITE: 0.03, YELLOW: 0.03, JOINT: 0.03}
 
 
 class Frame:
@@ -308,11 +308,11 @@ def drape(poly, bbox):
     return np.stack([tris[..., 0] * 2 + bbox[0] + 0.5, bbox[3] - 0.5 - tris[..., 1] * 2], axis=-1)
 
 
-def write_sport(w, out):
-    """Schreibt courts.bin (x, y, z, Ton je Ecke) und sport.json mit den Banden [x, y, z, Drehung, Länge, Anstieg]."""
+def write_sport(w, out, more=()):
+    """Schreibt courts.bin (x, y, z, Ton je Ecke) und sport.json mit den Banden [x, y, z, Drehung, Länge, Anstieg]. more: weitere Flächen wie in surfaces."""
     here, origin, bbox, surface = present(w), w["origin"], w["grid"].bbox, w["surface"]
     rows = []
-    for tone, shape in surfaces() if here else []:
+    for tone, shape in [*(surfaces() if here else []), *more]:
         tris = drape(to_map(shape), bbox)
         (x1, y1), (x2, y2) = (tris[:, 1] - tris[:, 0]).T, (tris[:, 2] - tris[:, 0]).T
         turn = x1 * y2 - y1 * x2

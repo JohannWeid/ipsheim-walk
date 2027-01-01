@@ -519,10 +519,11 @@ def plants(s):
                          (2, ("meadow", "vineyard")), (3, ("wild", "wood", "stream", "pond", "rail")), (4, ("field",)), (5, ("sport",))):
         out[np.isin(s.classes, [CODE[n] for n in names])] = value
     out[f["bed"] < 0] = 6
+    out[s.w["lawn"]] = 1
     bare = s.taken & ~s.turf
     for name, edge in (("paved", 0.2), ("road", 0.15), ("walk", 0.15), ("path", 0.2), ("water", 0.2), ("rail", 0.2), ("house", 0.35)):
         bare |= f[name] < edge
-    out[bare] = 0
+    out[bare & ~s.w["lawn"] | s.w["firm"]] = 0
     return out
 
 

@@ -81,7 +81,89 @@ const SIGNS = {
     c.fillStyle = "#7a2f38";
     lines(c, text, w * 0.24, h * 0.08, w * 0.7, h * 0.86, "italic 700", "Georgia, 'Times New Roman', serif");
   },
+  // Rund um den Bahnhof, siehe tools/station.py
+  station: (c, w, h, text) => plain(c, w, h, text, "#1f4a9c", "#ffffff"),
+  board: (c, w, h, text) => plain(c, w, h, text, "#23345c", "#f4f2e6", 0.62),
+  way: (c, w, h, text) => plain(c, w, h, text, "#6f4a32", "#fff3dc", 0.7),
+  wc: (c, w, h, text) => plain(c, w, h, text, "#2f5fa8", "#ffffff", 0.6),
+  parking: (c, w, h, text) => {
+    plain(c, w, h, "", "#ffffff", "#ffffff");
+    c.fillStyle = "#2458b0";
+    c.fillRect(w * 0.05, h * 0.05, w * 0.9, h * 0.9);
+    c.fillStyle = "#ffffff";
+    lines(c, text, w * 0.1, h * 0.06, w * 0.8, h * 0.88);
+  },
+  charge: (c, w, h) => { // Zapfsäule mit Stecker
+    SIGNS.parking(c, w, h, "");
+    c.fillRect(w * 0.27, h * 0.2, w * 0.3, h * 0.54);
+    c.fillRect(w * 0.21, h * 0.74, w * 0.42, h * 0.07);
+    c.fillStyle = "#2458b0";
+    c.beginPath(); // Blitz
+    for (const [x, y] of [[0.45, 0.27], [0.33, 0.5], [0.41, 0.5], [0.38, 0.68], [0.51, 0.43], [0.43, 0.43]]) c.lineTo(w * x, h * y);
+    c.fill();
+    c.strokeStyle = "#ffffff";
+    c.lineWidth = w * 0.045;
+    c.beginPath();
+    c.moveTo(w * 0.57, h * 0.62);
+    c.bezierCurveTo(w * 0.72, h * 0.62, w * 0.62, h * 0.82, w * 0.75, h * 0.76);
+    c.lineTo(w * 0.75, h * 0.4);
+    c.stroke();
+    c.fillStyle = "#ffffff";
+    c.fillRect(w * 0.69, h * 0.3, w * 0.12, h * 0.14);
+  },
+  stop: (c, w, h, text) => { // Haltestelle
+    disc(c, w, h, "#2f8a4c", 0.5);
+    disc(c, w, h, "#f6d23c", 0.44);
+    c.fillStyle = "#2f8a4c";
+    lines(c, text, w * 0.22, h * 0.2, w * 0.56, h * 0.62);
+  },
+  ban: (c, w, h) => { // Durchgang verboten: Figur, Ring und Balken
+    disc(c, w, h, "#c8342c", 0.5);
+    disc(c, w, h, "#fffdf6", 0.4);
+    c.strokeStyle = c.fillStyle = "#26242a";
+    c.lineWidth = w * 0.07;
+    c.lineCap = "round";
+    c.beginPath();
+    c.arc(w * 0.52, h * 0.27, w * 0.06, 0, 7);
+    c.fill();
+    c.beginPath();
+    for (const [x0, y0, x1, y1] of [[0.51, 0.4, 0.48, 0.57], [0.48, 0.57, 0.39, 0.76], [0.48, 0.57, 0.6, 0.74], [0.51, 0.42, 0.37, 0.53], [0.51, 0.42, 0.64, 0.51]]) {
+      c.moveTo(w * x0, h * y0);
+      c.lineTo(w * x1, h * y1);
+    }
+    c.stroke();
+    c.strokeStyle = "#c8342c";
+    c.lineWidth = w * 0.08;
+    c.beginPath();
+    c.moveTo(w * 0.2, h * 0.2);
+    c.lineTo(w * 0.8, h * 0.8);
+    c.stroke();
+  },
+  warn: (c, w, h) => { // gelbes Dreieck mit Blitz
+    for (const [color, s] of [["#26242a", 1], ["#f6cc2c", 0.8]]) {
+      c.fillStyle = color;
+      c.beginPath();
+      for (const [x, y] of [[0, -0.64], [0.56, 0.34], [-0.56, 0.34]]) c.lineTo(w * (0.5 + x * s * 0.88), h * (0.64 + y * s));
+      c.fill();
+    }
+    c.fillStyle = "#26242a";
+    c.beginPath();
+    for (const [x, y] of [[0.53, 0.3], [0.42, 0.62], [0.5, 0.6], [0.46, 0.84], [0.6, 0.52], [0.52, 0.53]]) c.lineTo(w * x, h * y);
+    c.fill();
+  },
 };
+function plain(c, w, h, text, back, front, fill = 0.8) {
+  c.fillStyle = back;
+  c.fillRect(0, 0, w, h);
+  c.fillStyle = front;
+  lines(c, text, w * 0.06, (h * (1 - fill)) / 2, w * 0.88, h * fill);
+}
+function disc(c, w, h, color, r) {
+  c.fillStyle = color;
+  c.beginPath();
+  c.ellipse(w / 2, h / 2, w * r, h * r, 0, 0, 7);
+  c.fill();
+}
 function grapes(c, x, y, r) {
   c.fillStyle = "#6d9a48";
   c.beginPath();
@@ -97,31 +179,35 @@ function grapes(c, x, y, r) {
   });
 }
 
-/** Alle Schilder in einem Bild und einem Netz. */
+/** Alle Schilder in einem Bild und einem Netz. Gleiche Schilder teilen sich einen Platz im Bild, kleine bekommen die halbe Breite. */
 function addPlates(scene, signs) {
-  const W = 512, heights = signs.map(([, , , , , , w, h]) => Math.round((W * h) / w)), total = heights.reduce((a, b) => a + b + 4, 0);
+  const W = 512, slots = new Map(), keyOf = ([kind, text, , , , , w, h]) => `${kind}|${text}|${w}|${h}`;
+  let total = 0;
+  for (const sign of signs) {
+    if (slots.has(keyOf(sign))) continue;
+    const [kind, text, , , , , w, h] = sign, wide = w < 0.75 ? W / 2 : W, high = Math.round((wide * h) / w);
+    slots.set(keyOf(sign), { kind, text, wide, high, top: total });
+    total += high + 4;
+  }
   const map = paint(W, total, (c) => {
-    let y = 0;
-    signs.forEach(([kind, text], i) => {
+    for (const { kind, text, wide, high, top } of slots.values()) {
       c.save();
-      c.translate(0, y);
+      c.translate(0, top);
       c.beginPath();
-      c.rect(0, 0, W, heights[i]);
+      c.rect(0, 0, wide, high);
       c.clip();
-      SIGNS[kind](c, W, heights[i], text);
+      SIGNS[kind](c, wide, high, text);
       c.restore();
-      y += heights[i] + 4;
-    });
+    }
   });
   const position = [], normal = [], uv = [];
-  let top = 0;
-  signs.forEach(([, , x, y, z, turn, w, h], i) => {
-    const cos = Math.cos(turn), sin = Math.sin(turn), v1 = 1 - (top + 0.5) / total, v0 = 1 - (top + heights[i] - 0.5) / total;
-    top += heights[i] + 4;
+  signs.forEach((sign) => {
+    const [, , x, y, z, turn, w, h] = sign, { wide, high, top } = slots.get(keyOf(sign));
+    const cos = Math.cos(turn), sin = Math.sin(turn), v1 = 1 - (top + 0.5) / total, v0 = 1 - (top + high - 0.5) / total;
     for (const [s, t] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) {
       position.push(x + (cos * s * w) / 2, y + (t * h) / 2, z - (sin * s * w) / 2);
       normal.push(sin, 0, cos);
-      uv.push(s < 0 ? 0.002 : 0.998, t < 0 ? v0 : v1);
+      uv.push(s < 0 ? 0.002 : wide / W - 0.002, t < 0 ? v0 : v1);
     }
   });
   const g = new THREE.BufferGeometry();

@@ -14,7 +14,7 @@ Erfunden sind sonst Fenster, Türen, Wandfarben, Kamine, Zäune, Laternen, Bänk
 Bushäuschen, Grabsteine und alle übrigen Kleinteile. Sie stehen nach Regeln dort, wo sie hinpassen, und zeigen
 nicht das wirkliche Aussehen der Grundstücke. Dem Original nachempfunden sind nur das Weingut Hofmann und die Häuser rund um die
 Minispiele: Kaubenheimer Straße um Nr. 11, Waldstraße 13, 28 und 30 mit der Friedhofskirche sowie die Festhalle am Kuhwasen
-mit dem Spielplatz daneben (Ritterburg, kleine Burg, Seilbahn, Karussell und Schaukeln).
+mit dem Spielplatz daneben (Ritterburg, kleine Burg, Seilbahn, Karussell und Schaukeln), dazu der Bahnhof mit Bahnsteig, Güterschuppen und Parkplatz.
 Auch dort sind Pflanzen, Rückseiten und Kleinigkeiten frei ergänzt, und in der Festhalle ist der Saal echten Ansichten nachempfunden, Bühne,
 Bar und Halloween-Schmuck sind erfunden. Die Straßennamen kommen aus den amtlichen Adressen,
 die Schilder an den Häusern sind frei platziert.
