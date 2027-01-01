@@ -106,7 +106,8 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumla
   weitergehen. Ab NEAR Metern (LIVELY, wer sich bewegt) ist jede Figur nur ein Netz (person.bake), das spart Zeichenaufträge. Neue Plätze: frei von
   Straße, Türen und mindestens 5 m neben der Fritz-Strecke. aim in web/map.js hebt das Ziel hervor, bis man dort ist (THERE).
 - Bierpong: web/pong.js, vor der Kaubenheimer Straße 11. Gerechnet wird in Tischkoordinaten, launch() liefert den Wurf, der genau am
-  Ziel landet. Schwierigkeit: SKILL, CHARGE, REACH, HAND (Wackeln mit Schwips).
+  Ziel landet. Vor jeder Runde wählt man die Stufe (LEVELS: Normal, bei Phil hat der Gegner nur einen Becher), die Knöpfe dafür macht stage.choose
+  (Ziffern oder Antippen, am Rechner ist der Mauszeiger gefangen). Schwierigkeit: SKILL, CHARGE, REACH, HAND (Wackeln mit Schwips).
 - Schwips: web/tipsy.js. Wessen Becher beim Bierpong getroffen wird, der trinkt ihn (drink). level von 0 bis 1 lässt das Bild schwanken und doppelt
   erscheinen, auch außerhalb des Spiels, und lenkt beim Laufen ab. Geschwankt wird nur beim Zeichnen (draw in main.js statt renderer.render), camera bleibt
   unverändert. In Minispielen kippt das Bild nur, sonst stimmt das Fadenkreuz nicht. Solange dizzy gilt, ist die Auflösung niedriger, das gleicht die Kosten aus.

@@ -1,4 +1,5 @@
-// Bierpong vor der Kaubenheimer Straße 11: ansprechen, dann abwechselnd je ein Wurf. Wer zuerst alle sechs Becher trifft, gewinnt.
+// Bierpong vor der Kaubenheimer Straße 11: ansprechen, dann abwechselnd je ein Wurf. Wer zuerst alle Becher des anderen trifft, gewinnt.
+// Vorher wählt man die Stufe (LEVELS).
 // Wessen Becher getroffen wird, der trinkt ihn aus und zielt danach schlechter (siehe tipsy.js).
 // Gerechnet wird in Tischkoordinaten: Ursprung am Boden unter der Tischmitte, +z zeigt zum Spieler.
 import * as THREE from "three";
@@ -17,6 +18,11 @@ const SKILL = 0.36; // Trefferquote des Gegners, nüchtern
 const HAND = 0.035; // so weit wackelt die eigene Hand mit vollem Schwips, in Bogenmaß
 const SIP = [0.45, 1.6]; // von wann bis wann nach dem Treffer getrunken wird
 const YOU = 1, HIM = -1;
+// Stufen: Zahl der Becher des Gegners (1 bis 6), ein einzelner steht in der Mitte. Der Spieler hat immer sechs
+const LEVELS = [
+  { name: "Normal", note: "Jeder hat sechs Becher", cups: 6, start: "Alles klar, jeder sechs Becher. Du fängst an.", won: "Alle weg! Du hast gewonnen. Revanche?" },
+  { name: "Phil", note: "Er hat nur einen Becher", cups: 1, start: "Stufe Phil, ich stell nur einen hin. Du fängst an.", won: "Das war mein einziger! Du hast gewonnen. Revanche?" },
+];
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const world = (z, x = 0) => [SPOT.x + Math.sin(SPOT.yaw) * z + Math.cos(SPOT.yaw) * x, SPOT.z + Math.cos(SPOT.yaw) * z - Math.sin(SPOT.yaw) * x];
@@ -69,8 +75,18 @@ export function addPong(scene, { stage, camera, controls, heightAt, eye, tipsy }
   // Je Seite ein Dreieck aus 3, 2 und 1 Bechern, die Spitze zeigt zur Mitte
   const cups = [];
   for (const side of [YOU, HIM]) for (let row = 0; row < 3; row++) for (let i = 0; i < 3 - row; i++)
-    cups.push({ side, x: (i - (2 - row) / 2) * 0.137, z: side * (0.88 - row * 0.119), out: 0 });
-  const left = (side) => cups.filter((c) => c.side === side && !c.out).length;
+    cups.push({ side, x: (i - (2 - row) / 2) * 0.137, z: side * (0.88 - row * 0.119), out: 0, used: true });
+  const rival = cups.filter((c) => c.side === HIM), first = { x: rival[0].x, z: rival[0].z };
+  let level = LEVELS[0];
+  const left = (side) => cups.filter((c) => c.side === side && c.used && !c.out).length;
+  /** Stellt die Becher für die gewählte Stufe auf. */
+  function rack() {
+    rival.forEach((c, i) => (c.used = i < level.cups));
+    Object.assign(rival[0], level.cups === 1 ? { x: 0, z: -0.761 } : first);
+    for (const c of cups) c.out = 0;
+    drawCups();
+    showScore();
+  }
   const matrix = new THREE.Matrix4(), scale = new THREE.Vector3(), place = new THREE.Vector3(), tip = new THREE.Quaternion(), across = new THREE.Vector3(1, 0, 0);
   function drawCups() {
     cups.forEach((c, i) => {
@@ -78,19 +94,19 @@ export function addPong(scene, { stage, camera, controls, heightAt, eye, tipsy }
       place.set(c.x, TOP + c.out * 0.25, c.z);
       if (c.side === YOU) place.lerp(target.set(0, eye - 0.2, STAND - 0.34), k); // der eigene kommt an den Mund
       tip.setFromAxisAngle(across, c.side === YOU ? k * k * 1.3 : 0);
-      scale.setScalar(Math.max(1e-4, c.side === YOU ? Number(c.out < 1) : 1 - c.out));
+      scale.setScalar(!c.used ? 1e-4 : Math.max(1e-4, c.side === YOU ? Number(c.out < 1) : 1 - c.out));
       glasses.setMatrixAt(i, matrix.compose(place, tip, scale));
     });
     glasses.instanceMatrix.needsUpdate = true;
   }
 
   function showScore() {
-    const row = (side) => cups.filter((c) => c.side === side).map((c) => `<i${c.out ? ' class="gone"' : ""}></i>`).join("");
+    const row = (side) => cups.filter((c) => c.side === side && c.used).map((c) => `<i${c.out ? ' class="gone"' : ""}></i>`).join("");
     stage.score(`<b>Du</b>${row(YOU)}<span></span>${row(HIM)}<b>Er</b>`);
   }
 
-  // Ablauf: aim (Spieler zielt) -> fly -> wait -> his (Gegner holt aus) -> fly -> wait -> aim, am Ende over
-  let state = "aim", age = 0, turn = YOU, thrown = 0, playing = false;
+  // Ablauf: choose (Stufe wählen), dann aim (Spieler zielt) -> fly -> wait -> his (Gegner holt aus) -> fly -> wait -> aim, am Ende over
+  let state = "choose", age = 0, asked = false, turn = YOU, thrown = 0, playing = false;
   let landed = null, bounced = 0, resting = 0, throwing = 0, cheer = false, clock = 0; // throwing: bis 1 ausgeholt, darüber geworfen
   const ball = new THREE.Vector3(), speed = new THREE.Vector3(), target = new THREE.Vector3();
   function go(next) {
@@ -100,15 +116,19 @@ export function addPong(scene, { stage, camera, controls, heightAt, eye, tipsy }
     guide.visible = next === "aim";
   }
 
-  function reset() {
-    for (const c of cups) c.out = 0;
-    drawCups();
-    showScore();
-    cheer = false;
+  function choose() {
+    asked = true;
+    stage.choose(LEVELS, begin);
+  }
+
+  function begin(next) {
+    level = next;
+    rack();
+    asked = cheer = false;
     throwing = thrown = 0;
     stage.forget();
     turn = YOU;
-    stage.say("Servus! Runde Bierpong? Du fängst an.");
+    stage.say(level.start);
     go("aim");
   }
 
@@ -127,7 +147,7 @@ export function addPong(scene, { stage, camera, controls, heightAt, eye, tipsy }
     showScore();
     (turn === YOU ? hisTipsy : tipsy).drink();
     if (!left(cup.side)) {
-      stage.say(turn === YOU ? "Alle weg! Du hast gewonnen. Revanche?" : "Das war mein letzter, ich hab gewonnen! Noch eine Runde?");
+      stage.say(turn === YOU ? level.won : "Das war mein letzter, ich hab gewonnen! Noch eine Runde?");
       cheer = turn === HIM;
       return go("over");
     }
@@ -141,7 +161,7 @@ export function addPong(scene, { stage, camera, controls, heightAt, eye, tipsy }
     speed.y -= GRAVITY * dt;
     ball.addScaledVector(speed, dt);
     for (const cup of cups) {
-      if (cup.side === turn || cup.out) continue;
+      if (cup.side === turn || cup.out || !cup.used) continue;
       const dx = ball.x - cup.x, dz = ball.z - cup.z, off = Math.hypot(dx, dz);
       if (off < MOUTH && before >= RIM && ball.y < RIM) {
         hit(cup);
@@ -160,8 +180,9 @@ export function addPong(scene, { stage, camera, controls, heightAt, eye, tipsy }
     }
     const onTable = Math.abs(ball.x) < WIDE && Math.abs(ball.z) < LONG, floor = onTable && before >= TOP ? TOP : 0;
     if (ball.y < floor + BALL && speed.y < 0) {
-      // Woran lag es? Für beide Seiten gleich gerechnet, die Becher stehen bei -0,95 bis -0,6
-      landed ??= !onTable && Math.abs(ball.x) > WIDE + 0.1 ? "side" : ball.z * turn > -0.6 ? "short" : ball.z * turn < -0.95 ? "long" : "side";
+      // Woran lag es? Verglichen wird mit dem vordersten und dem hintersten Becher
+      const far = -ball.z * turn, rows = cups.filter((c) => c.side !== turn && c.used).map((c) => Math.abs(c.z));
+      landed ??= !onTable && Math.abs(ball.x) > WIDE + 0.1 ? "side" : far < Math.min(...rows) - 0.042 ? "short" : far > Math.max(...rows) + 0.07 ? "long" : "side";
       ball.y = floor + BALL;
       speed.set(speed.x * 0.8, -speed.y * 0.6, speed.z * 0.8);
       bounced++;
@@ -201,8 +222,11 @@ export function addPong(scene, { stage, camera, controls, heightAt, eye, tipsy }
   }
 
   function leave() {
-    playing = false;
-    reset();
+    playing = cheer = false;
+    throwing = 0;
+    level = LEVELS[0];
+    rack();
+    go("choose");
     sphere.visible = spot.visible = guide.visible = false;
     table.updateMatrixWorld();
   }
@@ -236,14 +260,17 @@ export function addPong(scene, { stage, camera, controls, heightAt, eye, tipsy }
         x: yourX, z: yourZ, yaw: SPOT.yaw, pitch: -0.2, room: [0.3, 0.12], fov: [44, 58], charge: CHARGE, leave,
         help: ["Maus bewegen: zielen. Linke Taste halten: Kraft holen, loslassen: werfen.", "Wischen: zielen. Knopf halten: Kraft holen, loslassen: werfen."],
       });
-      reset();
+      showScore();
+      stage.say("Servus! Runde Bierpong? Welche Stufe?");
+      go("choose");
+      choose();
     },
 
     /** Beschriftung für den Aktionsknopf. */
-    get prompt() { return state === "over" ? "Nochmal" : state === "aim" && controls.touching && "Werfen"; },
+    get prompt() { return state === "aim" && controls.touching && "Werfen"; },
 
-    /** Ein Bild des Minispiels. held: Wurftaste gedrückt, action: E oder Knopf angetippt. */
-    play(dt, held, action) {
+    /** Ein Bild des Minispiels. held: Wurftaste gedrückt. */
+    play(dt, held) {
       age += dt;
       stage.watch(dt);
       if (state === "aim") aim(dt, held);
@@ -258,7 +285,7 @@ export function addPong(scene, { stage, camera, controls, heightAt, eye, tipsy }
       } else if (state === "wait" && age > (landed === "cup" ? 1.9 : 1.05)) {
         if (turn === YOU) go("his");
         else go("aim");
-      } else if (state === "over" && action && age > 0.6) reset();
+      } else if (state === "over" && !asked && age > SIP[1]) choose();
       for (const c of cups) if (c.out && c.out < 1 && age > SIP[0]) {
         c.out = Math.min(1, c.out + dt * (c.side === YOU ? 0.9 : 3));
         drawCups();

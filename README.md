@@ -51,7 +51,8 @@ auf der Karte hervorgehoben, und unter der Minikarte steht die Entfernung (Luftl
 Spiele und nennt bei jedem Gespräch das nächste.
 
 Bierpong: In der Kaubenheimer Straße steht ein Mitspieler am Tisch. Mit E ansprechen, dann mit der Maus zielen, linke Taste halten
-für die Kraft und loslassen. Am Handy wischen und den Knopf halten. Wer zuerst alle sechs Becher trifft, gewinnt. Q = aufhören.
+für die Kraft und loslassen. Am Handy wischen und den Knopf halten. Wer zuerst alle Becher des anderen trifft, gewinnt. Q = aufhören.
+Vor jeder Runde wählt man die Stufe, mit 1 und 2 oder durch Antippen: Normal (jeder hat sechs Becher) oder Phil (der Gegner hat nur einen).
 Wessen Becher getroffen wird, der trinkt ihn aus: Danach ist einem ein paar Minuten schwindelig, die Hand wackelt beim Zielen, und auch beim
 Laufen durch den Ort schwankt alles. Ein Becher wirkt zwei Minuten, mehrere bis zu fünf. Dem Mitspieler geht es genauso.
 

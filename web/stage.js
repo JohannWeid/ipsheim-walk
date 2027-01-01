@@ -15,7 +15,7 @@ export function pin(bubble, camera, at, aside) {
 /** eye ist die Augenhöhe beim Laufen, lens() stellt den normalen Blickwinkel wieder her. */
 export function createStage({ camera, controls, heightAt, eye, lens }) {
   const panel = document.getElementById("game"), bubble = element("say"), help = element("help"), power = element("power"), [fill, mark] = power.children;
-  const cross = element("cross"), curtain = element("curtain"), quit = element("leave"), score = element("score"), sound = element("sound");
+  const cross = element("cross"), curtain = element("curtain"), quit = element("leave"), score = element("score"), sound = element("sound"), choices = element("pick");
   const from = new THREE.Vector3(), stand = new THREE.Vector3(), fromTurn = new THREE.Quaternion(), look = new THREE.Quaternion(), point = new THREE.Vector3();
   let view = null, glide = 0, armed = false, charging = false, charge = 0;
 
@@ -37,6 +37,7 @@ export function createStage({ camera, controls, heightAt, eye, lens }) {
   addEventListener("keydown", (e) => {
     if (e.code === "KeyQ" && controls.active()) leave();
     if (e.code === "KeyT" && view?.sound && controls.active()) sound.onclick();
+    if (view && !choices.hidden && controls.active()) choices.children[/^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1] - 1]?.click();
   });
 
   return {
@@ -61,7 +62,7 @@ export function createStage({ camera, controls, heightAt, eye, lens }) {
       sound.hidden = !view.sound;
       if (view.sound) tone(view.loud);
       help.textContent = view.help[controls.touching ? 1 : 0];
-      mark.hidden = true;
+      mark.hidden = choices.hidden = true;
       document.body.classList.add("game");
       document.body.classList.toggle("driving", Boolean(view.drive));
       panel.hidden = false;
@@ -72,6 +73,19 @@ export function createStage({ camera, controls, heightAt, eye, lens }) {
       bubble.hidden = !text;
     },
     hint(on) { help.hidden = !on; },
+    /** Knöpfe zur Auswahl, mit den Ziffern oder durch Antippen. options: [{ name, note }], done bekommt den gewählten Eintrag. */
+    choose(options, done) {
+      choices.replaceChildren(...options.map((option, i) => {
+        const button = document.createElement("button");
+        button.innerHTML = `${controls.touching ? "" : `<kbd>${i + 1}</kbd> `}${option.name}<small>${option.note}</small>`;
+        button.onclick = () => {
+          choices.hidden = true;
+          done(option);
+        };
+        return button;
+      }));
+      choices.hidden = false;
+    },
     /** Für Spiele, die sich vom Fleck bewegen: neuer Platz und neue Blickrichtung der Kamera. */
     carry(x, y, z, yaw, pitch) {
       stand.set(x, y, z);
