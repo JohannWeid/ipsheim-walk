@@ -142,7 +142,7 @@ const TIPS = [
  * Mal, tips: [Spiel, Text], je Gespräch einer, ohne Spiel ist es ein allgemeiner Hinweis. thing steht bei [rechts, vor] ihnen, idle ist die
  * Haltung, wenn nichts los ist, oder eine Funktion der Zeit.
  */
-const FOUNTAIN = { x: -3.1, z: -7.8, yaw: 8.24 }; // Bank am Brunnen, aus props.bin
+const FOUNTAIN = { x: 8.75, z: -4.7, yaw: -Math.PI / 2 }; // Bank mit Blick zum Brunnen, SEAT in tools/market.py
 /** Platz auf einer Bank, side Meter neben der Mitte. x, z sind die Füße. */
 const onBench = ({ x, z, yaw }, side) => ({ x: x + Math.cos(yaw) * side + Math.sin(yaw) * 0.43, z: z - Math.sin(yaw) * side + Math.cos(yaw) * 0.43, yaw, sits: true });
 const LOCALS = [

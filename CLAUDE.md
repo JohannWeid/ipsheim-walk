@@ -74,6 +74,13 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumla
   beside(s, off) rechnet neben dem Gleis, lot(u, v) auf dem Parkplatz. FLOORS: Beläge, MEADOWS: Wiese, CLEAR: nichts Erfundenes, BAYS und PARKED:
   Buchten und abgestellte Autos. repaint() ändert Beläge, markings() die gemalten Flächen in courts.bin. REPLACED in landmarks.py blendet ein Gebäude der
   LoD2-Daten aus, das hier genauer gezeichnet wird. Kein Logo der Bahn, kein Zug.
+- Marktplatz und alles im Umkreis von rund 100 m: tools/market.py (Platz, Beläge, Brunnen, Busbucht, Kreuzung, Beete, Laternen, Schilder, Autos),
+  tools/market_looks.py (Farben und Fenster je Haus), tools/market_houses.py (Fachwerk, Gewände, Gauben, Schilder, Einstieg dress). Lage und Maße nach
+  Luftbild, Aussehen nach Ansichten, geschätzt sind Höfe, Rückseiten und die Ziele auf den Wegweisern. Betriebe heißen nur Gasthof, Bank, Café, Pizzeria.
+  ARCS: Segmentbogenpflaster auf öffentlichem Boden. ARCHED in surface.py wird dazu auf die Belagnummer in layers_d gezählt, der Shader malt die Bögen.
+  FLUSH: Pflaster ohne Bordstein auf Straßenhöhe, BROAD: Gehsteig bis an die Häuser, BEDS: Beete, SAPLINGS: Bäume, die im Oberflächenmodell fehlen.
+  streets() ändert Fahrbahn und Gehsteig nur für die Zeichnung, w["fields"] bleibt gleich, sonst würfelt der Ort neu. Der Startpunkt muss frei bleiben.
+  Nach Änderungen an LOOKS, CLEAR oder SAPLINGS reicht furnish() nicht, dann ganz neu bauen.
 - Überdachungen (51009_1610) sind offen gezeichnet und begehbar.
 - build.py sortiert Wand und Dach nach Neigung statt nach Bezeichnung und schließt Löcher: Bei einigen Gebäuden
   (z. B. Marktplatz 12) sind die LoD2-Daten fehlerhaft.
@@ -81,7 +88,7 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumla
   Schilder hängen nur an Wänden mit Blick auf die eigene Straße, ihre Standorte sind erfunden.
 - web/map.js: Minikarte (Norden oben, Bild aus map.jpg) mit aktueller Straße, Taste M oder Antippen öffnet die ganze Karte.
   Minispiele sind markiert (place am Spiel, Zeichen in ICONS), außerhalb der Minikarte zeigt das Zeichen am Rand die Richtung.
-- Autos: web/cars.js. Alle geparkten sind fahrbar, first_car in props.py stellt eins neben den Startpunkt. Beim Einsteigen
+- Autos: web/cars.js. Alle geparkten sind fahrbar. Am Startpunkt steht eins aus PARKED in tools/market.py (in anderen Gebieten first_car in props.py). Beim Einsteigen
   wird die Instanz aus dem Swarm genommen und ein eigenes Netz gezeichnet, beim Aussteigen steht sie am neuen Platz.
   Geparkte Autos sind Hindernisse über cars.gap, nicht über solids. Der fahrende Wagen hat statt Schattenkarte einen Fleck.
   Kein Verkehr, keine Schäden, nach dem Neuladen steht alles wieder am alten Platz.
@@ -95,7 +102,7 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumla
 - Leute im Ort: web/locals.js, sechzehn erfundene Figuren, die auf die Minispiele hinweisen. LOCALS: Platz in Spielkoordinaten (vom Startpunkt in
   config.json abhängig), Aussehen, Ding daneben, Sprüche, Haltung (idle, für Bewegung eine Funktion der Zeit). tips nennt das Spiel mit dem Namen aus
   place, der muss genau passen, null ist ein allgemeiner Hinweis. Kommt ein Minispiel dazu, auch TIPS (Marktfrau) ergänzen. onBench setzt jemanden auf
-  eine Bank aus props.bin (FOUNTAIN, nach Änderungen an den Kleinteilen nachprüfen). Das Gespräch läuft ohne stage, die Blase ist #chat, der Spieler kann
+  eine Bank aus props.bin (FOUNTAIN, passend zu SEAT in tools/market.py). Das Gespräch läuft ohne stage, die Blase ist #chat, der Spieler kann
   weitergehen. Ab NEAR Metern (LIVELY, wer sich bewegt) ist jede Figur nur ein Netz (person.bake), das spart Zeichenaufträge. Neue Plätze: frei von
   Straße, Türen und mindestens 5 m neben der Fritz-Strecke. aim in web/map.js hebt das Ziel hervor, bis man dort ist (THERE).
 - Bierpong: web/pong.js, vor der Kaubenheimer Straße 11. Gerechnet wird in Tischkoordinaten, launch() liefert den Wurf, der genau am
@@ -143,7 +150,7 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumla
 - --burg ist noch nicht mit echten Daten getestet.
 
 ## Nächste Schritte (nach Absprache)
-1. Weitere Häuser wie in tools/landmarks.py nachbauen, zuerst Rathaus, Kirche und Marktplatz (braucht Angaben oder eigene Fotos)
+1. Weitere Häuser wie in tools/landmarks.py nachbauen, zuerst die Kirche und den Kirchplatz (braucht Angaben oder eigene Fotos)
 2. Burg Hoheneck
 
 ## Regeln

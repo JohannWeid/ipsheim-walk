@@ -151,6 +151,112 @@ const SIGNS = {
     for (const [x, y] of [[0.53, 0.3], [0.42, 0.62], [0.5, 0.6], [0.46, 0.84], [0.6, 0.52], [0.52, 0.53]]) c.lineTo(w * x, h * y);
     c.fill();
   },
+  // Rund um den Marktplatz, siehe tools/market.py
+  oval: (c, w, h, text) => { // rundes dunkles Schild mit Teller
+    disc(c, w, h, "#3f434a", 0.49);
+    c.strokeStyle = "#f4ecdc";
+    c.lineWidth = w * 0.02;
+    c.beginPath();
+    c.ellipse(w / 2, h * 0.36, w * 0.17, h * 0.11, 0, 0, 7);
+    c.ellipse(w / 2, h * 0.36, w * 0.1, h * 0.06, 0, 0, 7);
+    c.stroke();
+    c.fillStyle = "#f4ecdc";
+    lines(c, text, w * 0.14, h * 0.52, w * 0.72, h * 0.2);
+  },
+  gothic: (c, w, h, text) => { // auf den Putz gemalt
+    c.fillStyle = "#7d6a58";
+    lines(c, text, w * 0.05, 0, w * 0.9, h * 1.1, "", "'Old English Text MT', 'UnifrakturCook', Georgia, serif");
+  },
+  crest: (c, w, h) => { // dunkles Wappen mit Trauben
+    disc(c, w, h, "#4a4650", 0.49);
+    disc(c, w, h, "#f0e6d2", 0.42);
+    grapes(c, w / 2, h * 0.42, h * 0.085);
+  },
+  cafe: (c, w, h, text) => {
+    plain(c, w, h, "", "#f6f6f2", "#4f6f86");
+    lines(c, text, w * 0.1, h * 0.08, w * 0.8, h * 0.36, "italic 700", "Georgia, 'Times New Roman', serif");
+    c.strokeStyle = c.fillStyle = "#4f6f86";
+    c.lineWidth = w * 0.025;
+    c.beginPath(); // Tasse mit Dampf
+    c.arc(w * 0.46, h * 0.64, w * 0.19, 0, Math.PI);
+    c.fill();
+    c.beginPath();
+    c.arc(w * 0.68, h * 0.7, w * 0.07, -1.4, 1.6);
+    for (const x of [0.38, 0.54]) {
+      c.moveTo(w * x, h * 0.6);
+      c.quadraticCurveTo(w * (x + 0.05), h * 0.54, w * x, h * 0.48);
+    }
+    c.stroke();
+  },
+  fire: (c, w, h, text) => plain(c, w, h, text, "#f6f3ec", "#c03a30", 0.9),
+  info: (c, w, h, text) => plain(c, w, h, text, "#2a62b4", "#ffffff", 0.96),
+  plain: (c, w, h, text) => plain(c, w, h, text, "#f8f6ee", "#33363c", 0.72),
+  route: (c, w, h, text) => {
+    plain(c, w, h, "", "#33302c", "#33302c");
+    c.fillStyle = "#f4c430";
+    c.fillRect(5, 5, w - 10, h - 10);
+    c.fillStyle = "#26242a";
+    lines(c, text, w * 0.05, h * 0.18, w * 0.9, h * 0.64);
+  },
+  partner: (c, w, h, text) => plain(c, w, h, text, "#2f2d30", "#e6bc5a", 0.6),
+  slate: (c, w, h, text) => plain(c, w, h, text, "#3c4044", "#f2efe6", 0.86),
+  plan: (c, w, h, text) => { // Ortsplan
+    plain(c, w, h, "", "#fbf7ea", "#4c6f4a");
+    lines(c, text, w * 0.1, h * 0.03, w * 0.8, h * 0.15);
+    c.fillStyle = "#cfe0b4";
+    c.fillRect(w * 0.07, h * 0.2, w * 0.86, h * 0.73);
+    c.strokeStyle = "#ffffff";
+    c.lineWidth = w * 0.035;
+    c.beginPath();
+    for (const [x0, y0, x1, y1] of [[0.07, 0.48, 0.55, 0.6], [0.55, 0.6, 0.93, 0.44], [0.5, 0.2, 0.55, 0.6], [0.55, 0.6, 0.66, 0.93], [0.2, 0.51, 0.16, 0.2]]) {
+      c.moveTo(w * x0, h * y0);
+      c.lineTo(w * x1, h * y1);
+    }
+    c.stroke();
+    c.fillStyle = "#d8826a";
+    for (const [x, y] of [[0.3, 0.42], [0.38, 0.63], [0.6, 0.42], [0.7, 0.62], [0.24, 0.62], [0.44, 0.34], [0.78, 0.36], [0.5, 0.76]]) c.fillRect(w * x, h * y, w * 0.07, h * 0.06);
+  },
+  home: (c, w, h) => { // verkehrsberuhigter Bereich
+    plain(c, w, h, "", "#ffffff", "#ffffff");
+    c.fillStyle = "#2458b0";
+    c.fillRect(w * 0.04, h * 0.03, w * 0.92, h * 0.94);
+    c.fillStyle = "#ffffff";
+    c.beginPath(); // Haus
+    for (const [x, y] of [[0.56, 0.3], [0.72, 0.16], [0.88, 0.3], [0.88, 0.5], [0.56, 0.5]]) c.lineTo(w * x, h * y);
+    c.fill();
+    for (const [x, y, s] of [[0.28, 0.24, 1], [0.5, 0.56, 0.7]]) { // zwei Figuren
+      c.beginPath();
+      c.arc(w * x, h * y, w * 0.07 * s, 0, 7);
+      c.fill();
+      c.fillRect(w * (x - 0.05 * s), h * (y + 0.06 * s), w * 0.1 * s, h * 0.2 * s);
+      c.fillRect(w * (x - 0.13 * s), h * (y + 0.07 * s), w * 0.26 * s, h * 0.035 * s);
+      c.fillRect(w * (x - 0.05 * s), h * (y + 0.24 * s), w * 0.04 * s, h * 0.15 * s);
+      c.fillRect(w * (x + 0.01 * s), h * (y + 0.24 * s), w * 0.04 * s, h * 0.15 * s);
+    }
+    c.fillRect(w * 0.14, h * 0.82, w * 0.4, h * 0.05); // Auto
+    c.fillRect(w * 0.2, h * 0.77, w * 0.26, h * 0.06);
+  },
+  yield: (c, w, h) => {
+    for (const [color, s] of [["#c8342c", 1], ["#fffdf6", 0.62]]) {
+      c.fillStyle = color;
+      c.beginPath();
+      for (const [x, y] of [[-0.5, -0.32], [0.5, -0.32], [0, 0.62]]) c.lineTo(w * (0.5 + x * s), h * (0.35 + y * s));
+      c.fill();
+    }
+  },
+  arrow: (c, w, h) => { // rechts vorbei
+    disc(c, w, h, "#ffffff", 0.5);
+    disc(c, w, h, "#2458b0", 0.46);
+    c.save();
+    c.translate(w / 2, h / 2);
+    c.rotate(Math.PI / 4);
+    c.fillStyle = "#ffffff";
+    c.fillRect(-w * 0.28, -h * 0.05, w * 0.34, h * 0.1);
+    c.beginPath();
+    for (const [x, y] of [[0.04, -0.17], [0.32, 0], [0.04, 0.17]]) c.lineTo(w * x, h * y);
+    c.fill();
+    c.restore();
+  },
 };
 function plain(c, w, h, text, back, front, fill = 0.8) {
   c.fillStyle = back;

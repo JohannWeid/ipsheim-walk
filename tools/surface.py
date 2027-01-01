@@ -10,6 +10,7 @@ from landuse import CODE
 
 GREEN = 0.02  # Grünanteil, ab dem eine Fläche bewachsen ist
 MATERIALS = ("asphalt", "concrete", "paving", "brick", "gravel")  # Reihenfolge wie in web/ground.js, dort stehen die Farben
+ARCHED = 8  # dazugezählt: Das öffentliche Pflaster liegt hier in Segmentbögen (market.py)
 
 
 def blur_known(values, weight, sigma):

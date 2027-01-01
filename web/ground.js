@@ -7,6 +7,17 @@ const FIELD_HEAD = /* glsl */ `
   uniform sampler2D uBase, uA, uB, uC, uD;
   uniform vec4 uExtent;
   vec3 meters(sampler2D map, vec2 uv) { return (texture2D(map, uv).rgb * 255.0 - 128.0) / 30.0; }
+  // Kleines Granitpflaster in Segmentbögen: Bahnen von W Metern, darin Reihen von Steinen auf Kreisbögen
+  vec3 arcs(vec2 p, float aa) {
+    const float W = 1.3, R = 0.92, S = 0.105;
+    float lane = floor(p.x / W), f = p.x - (lane + 0.5) * W, v = (p.y + sqrt(R * R - f * f)) / S, row = floor(v);
+    float u = asin(f / R) * R / S + 0.5 * mod(row, 2.0), stone = fract(sin(dot(vec3(floor(u), row, lane), vec3(12.9, 78.2, 37.7))) * 43758.5);
+    vec2 edge = abs(fract(vec2(u, v)) - 0.5) * S;
+    float sharp = 1.0 - smoothstep(0.02, 0.07, aa), joint = smoothstep(S * 0.5 - 0.013 - aa, S * 0.5 - 0.006, max(edge.x, edge.y));
+    float band = smoothstep(0.55, 0.95, abs(fract(v / 7.0) - 0.5) * 2.0) * (1.0 - smoothstep(0.05, 0.3, aa)); // die Bögen sieht man auch von weitem
+    vec3 col = rgb(224.0, 214.0, 194.0) * mix(0.93, 0.84 + 0.22 * stone, sharp);
+    return mix(col, rgb(150.0, 142.0, 124.0), max(joint * sharp * 0.75, band * 0.16));
+  }
 `;
 
 const PAINT = /* glsl */ `
@@ -41,9 +52,13 @@ const PAINT = /* glsl */ `
   float sett = mix(0.93, mix(0.74, 1.08, stone.r), near), slabs = mix(0.96, mix(0.8, 1.05, stone.g), near), grain = mix(0.93, 0.76 + 0.3 * stone.b, near);
   vec3 cobble = mix(rgb(222.0, 210.0, 186.0), rgb(230.0, 219.0, 197.0), smoothstep(0.45, 0.55, n1.b)) * sett;
   vec2 sway = (n2.ba - 0.5) * 2.4 / (uExtent.zw - uExtent.xy); // unruhige statt gestufter Übergänge
-  int stuff = int(texelFetch(uD, ivec2((uv + sway) * vec2(textureSize(uD, 0))), 0).b * 5.1 + 0.5);
+  vec2 cells = vec2(textureSize(uD, 0));
+  int stuff = int(texelFetch(uD, ivec2((uv + sway) * cells), 0).b * 12.75 + 0.5) % 8;
+  bool arched = texelFetch(uD, ivec2(uv * cells), 0).b > 0.6; // ab Nummer 8, siehe ARCHED in tools/surface.py
   vec3 court = stuff == 0 ? rgb(166.0, 160.0, 154.0) * grain : stuff == 1 ? rgb(196.0, 188.0, 176.0) * slabs
     : stuff == 2 ? rgb(208.0, 182.0, 142.0) * sett : stuff == 3 ? rgb(206.0, 164.0, 142.0) * sett : rgb(200.0, 178.0, 146.0) * grain;
+  vec3 arc = arched ? arcs(p, aa) * mix(0.95, 1.03, smoothstep(0.42, 0.58, n1.b)) : cobble; // rund um den Marktplatz
+  cobble = arc;
   court *= mix(0.94, 1.04, smoothstep(0.44, 0.56, n1.b));
   cobble = mix(cobble, court, cover(lots.x, aa));
   cobble = mix(cobble, rgb(172.0, 164.0, 154.0) * sett, cover(abs(lots.x) - 0.11, aa) * near); // Steinreihe an der Grundstücksgrenze
@@ -52,6 +67,7 @@ const PAINT = /* glsl */ `
 
   // Gehsteig mit Bordstein
   vec3 slab = rgb(232.0, 220.0, 198.0) * mix(0.97, mix(0.8, 1.05, stone.g), near) * mix(0.94, 1.03, smoothstep(0.4, 0.6, n2.g));
+  if (arched) slab = arc;
   col = mix(col, slab, cover(a.y, aa));
 
   // Fahrbahn mit Flicken, Spuren und heller Rinne

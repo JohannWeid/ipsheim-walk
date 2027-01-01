@@ -155,27 +155,32 @@ def repaint(w, materials):
 
     lawn und firm sagen plants() in props.py, wo dadurch Gras wächst und wo keines mehr.
     """
-    f, lots = w["fields"], w["fields"]["private"]
+    lots = w["fields"]["private"]
     w["lawn"], w["firm"] = np.zeros(lots.shape, bool), np.zeros(lots.shape, bool)
     if not here(w):
         return lots, materials
     fill = lambda *rings: w["grid"].fill([to_map(ring) for ring in rings])
-    lots, materials = lots.copy(), materials.copy()
-    firm = fill(*(ring for ring, _ in FLOORS))
-    fixed = np.minimum.reduce([f["road"], f["walk"], f["water"], f["rail"]]) < 0.3
-    green = ((fill(AROUND) & ~firm) | fill(*MEADOWS)) & ~fixed & ~w["built"]
-    w["lawn"], w["firm"] = green, firm & ~green
+    lots, materials = lay(w, lots, materials, FLOORS, (fill(AROUND) & ~fill(*(ring for ring, _ in FLOORS))) | fill(*MEADOWS))
+    w["solar"] = w["solar"] | fill([(273.0, 63.0), (275.3, 65.1), (296.0, 42.8), (293.3, 40.2)])  # die ganze Südostseite des Schuppens
+    return lots, materials
+
+
+def lay(w, lots, materials, floors, green):
+    """Verlegt Beläge, floors: (Vieleck, Name aus MATERIALS), und macht aus der Fläche green Wiese. Ergänzt lawn, firm, paving und base in w."""
+    f, fill = w["fields"], lambda *rings: w["grid"].fill([to_map(ring) for ring in rings])
+    materials, fixed = materials.copy(), np.minimum.reduce([f["road"], f["walk"], f["water"], f["rail"]]) < 0.3
+    green = green & ~fixed & ~w["built"]
+    firm = fill(*(ring for ring, _ in floors)) & ~green
+    w["lawn"], w["firm"] = w["lawn"] | green, w["firm"] | firm
     w["paving"] = np.maximum(w["paving"], -field_from_mask(green, 0.8))
     w["base"][green] = PALETTE["lawn"]
-    hard = field_from_mask(w["firm"], 0.8)
+    hard = field_from_mask(firm, 0.8)
     w["paving"], lots = np.minimum(w["paving"], hard), np.minimum(lots, hard)
-    for ring, name in FLOORS:
+    for ring, name in floors:
         materials[fill(ring)] = list(MATERIALS).index(name)
     # Ein Stück über den Rand hinaus gilt derselbe Belag, denn der Shader liest die Nummer leicht verwackelt
     far, near = ndimage.distance_transform_edt(~firm, return_indices=True)
-    materials = np.where(far < 6, materials[tuple(near)], materials)
-    w["solar"] = w["solar"] | fill([(273.0, 63.0), (275.3, 65.1), (296.0, 42.8), (293.3, 40.2)])  # die ganze Südostseite des Schuppens
-    return lots, materials
+    return lots, np.where(far < 6, materials[tuple(near)], materials)
 
 
 def parked(w):

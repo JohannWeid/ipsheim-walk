@@ -246,8 +246,38 @@ const PICTURES = {
     for (const y of [48, h - 78]) c.fillRect(6, y, w - 12, 16);
   },
   narrow: framed("#5d4238", 1),
+  casement: framed("#fffdf6", 2),
+  single: framed("#fffdf6", 1),
+  segment: (c, w, h) => { // Stichbogenfenster mit rotbraunem Rahmen
+    const shape = (inset) => {
+      c.beginPath();
+      c.moveTo(inset, h);
+      c.lineTo(inset, h * 0.17 + inset * 0.6);
+      c.quadraticCurveTo(w / 2, -h * 0.13 + inset * 1.5, w - inset, h * 0.17 + inset * 0.6);
+      c.lineTo(w - inset, h);
+      c.closePath();
+    };
+    shape(0);
+    c.fillStyle = "#7d4a3c";
+    c.fill();
+    c.save();
+    shape(20);
+    c.clip();
+    glass(c, 20, 0, w / 2 - 28, h - 20);
+    glass(c, w / 2 + 8, 0, w / 2 - 28, h - 20);
+    c.restore();
+    c.fillStyle = "#7d4a3c";
+    c.fillRect(0, h * 0.34, w, 12);
+  },
+  shop: (c, w, h) => { // Schaufenster mit Lamellen
+    c.fillStyle = "#fffdf6";
+    c.fillRect(0, 0, w, h);
+    glass(c, 12, 16, w - 24, h - 30);
+    c.fillStyle = "#dfe4e2";
+    for (let y = h * 0.34; y < h * 0.86; y += 17) c.fillRect(12, y, w - 24, 9);
+  },
 };
-const SILL = new Set(["window", "brown", "blue", "muntin", "roller", "narrow"]); // Arten mit Fensterbank
+const SILL = new Set(["window", "brown", "blue", "muntin", "roller", "narrow", "casement", "single", "segment"]); // Arten mit Fensterbank
 const NAMES = Object.keys(PICTURES), CELL_W = 256, CELL_H = 320, ACROSS = 4;
 
 /** Alle Fenster, Türen und Tore in einem Bild. */
@@ -325,7 +355,7 @@ function flowerBox(petals) {
 /** Zeichnet Fenster, Türen, Tore und Läden aus facades.bin. Liefert die Schwärme der Blumenkästen. */
 export function addFacades(scene, culling, data) {
   // Reihenfolge wie in tools/facades.py
-  const kinds = ["window", "shutter", "small", "door", "garage", "gate", "arched", "louver", "brown", "blue", "muntin", "roller", "band", "glass", "planks", "narrow"];
+  const kinds = ["window", "shutter", "small", "door", "garage", "gate", "arched", "louver", "brown", "blue", "muntin", "roller", "band", "glass", "planks", "narrow", "casement", "single", "segment", "shop"];
   const cells = Object.fromEntries(NAMES.map((name) => [name, cellOf(name)])), chunks = new Map();
   const RANGE = 75, flowers = [0xe2503f, 0xf08aa0, 0xfff0d8].map((petals) => new Swarm(scene, flowerBox(petals),
     painted({ vertexColors: true, flatShading: true }, { vertex: grow(RANGE), color: "" }), RANGE));

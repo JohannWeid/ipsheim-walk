@@ -3,16 +3,17 @@
 Ein kleines Browserspiel im Low-Poly-Look: zu Fuß durch den Markt Ipsheim in Mittelfranken laufen.
 Grundlage sind die offenen Geodaten der Bayerischen Vermessungsverwaltung, gezeichnet ist alles frei.
 
-![Marktplatz mit Brunnen, hinten der Turm der Kirche St. Johannis](docs/screenshot.jpg)
+![Marktplatz mit Brunnen und Bushäuschen, hinten das Schloss mit den Storchennestern](docs/screenshot.jpg)
 
 Echt sind Gelände, Lage und Form der Häuser, Straßenverlauf und (wo erfasst) Fahrbahnbreite, Bach- und Bahnlinien, Feldgrenzen
 sowie Lage und Höhe von Bäumen, Büschen und Hecken. Höfe, Einfahrten und Vorgärten liegen dort, wo das Luftbild sie zeigt,
 erkannt wird das automatisch und deshalb nicht überall richtig. Auch das Gelände gleich außerhalb des begehbaren Gebiets ist echt,
 aber ohne Gebäude. Die Hügelketten am Horizont dahinter sind erfunden, die Burg Hoheneck ist nicht zu sehen.
 
-Erfunden sind sonst Fenster, Türen, Wandfarben, Kamine, Zäune, Laternen, Bänke, Autos, alle Figuren, der Brunnen am Marktplatz,
-Bushäuschen, Grabsteine und alle übrigen Kleinteile. Sie stehen nach Regeln dort, wo sie hinpassen, und zeigen
-nicht das wirkliche Aussehen der Grundstücke. Dem Original nachempfunden sind nur das Weingut Hofmann und die Häuser rund um die
+Erfunden sind sonst Fenster, Türen, Wandfarben, Kamine, Zäune, Laternen, Bänke, Autos, alle Figuren,
+Grabsteine und alle übrigen Kleinteile. Sie stehen nach Regeln dort, wo sie hinpassen, und zeigen
+nicht das wirkliche Aussehen der Grundstücke. Dem Original nachempfunden sind nur der Marktplatz mit allem im Umkreis von
+rund 100 Metern (Häuser, Schloss, Rathaus, Brunnen, Pflaster), das Weingut Hofmann und die Häuser rund um die
 Minispiele: Kaubenheimer Straße um Nr. 11, Waldstraße 13, 28 und 30 mit der Friedhofskirche sowie die Festhalle am Kuhwasen
 mit dem Spielplatz daneben (Ritterburg, kleine Burg, Seilbahn, Karussell und Schaukeln), dazu der Bahnhof mit Bahnsteig, Güterschuppen und Parkplatz.
 Auch dort sind Pflanzen, Rückseiten und Kleinigkeiten frei ergänzt, und in der Festhalle ist der Saal echten Ansichten nachempfunden, Bühne,

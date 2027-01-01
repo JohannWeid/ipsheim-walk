@@ -8,7 +8,8 @@ import random
 import numpy as np
 
 WINDOW, SHUTTER, SMALL, DOOR, GARAGE, GATE, ARCHED, LOUVER = range(8)
-BROWN, BLUE, MUNTIN, ROLLER, BAND, GLASS, PLANKS, NARROW = range(8, 16)  # nur an den nachgebauten Häusern (landmarks.py)
+# nur an den nachgebauten Häusern (landmarks.py, market_looks.py)
+BROWN, BLUE, MUNTIN, ROLLER, BAND, GLASS, PLANKS, NARROW, CASEMENT, SINGLE, SEGMENT, SHOP = range(8, 20)
 ROOF_RES = 4  # Zellen pro Meter im Dachhöhenraster
 
 WHITE = (255, 255, 255)
@@ -16,6 +17,14 @@ SHUTTERS = [(92, 140, 96), (156, 98, 66), (176, 84, 66), (96, 134, 156), (206, 1
 DOORS = [(162, 104, 66), (120, 82, 62), (86, 128, 104), (98, 126, 152), (232, 224, 208), (184, 78, 62), (214, 160, 78)]
 GARAGES = [(244, 238, 224), (204, 198, 186), (164, 116, 80), (120, 132, 146), (226, 206, 170)]
 GATES = [(156, 108, 72), (130, 90, 64), (178, 128, 86), (102, 134, 104), (150, 84, 66)]
+
+
+def row(art, us, z, w, h, color=WHITE):
+    return [(art, u, z, w, h, color) for u in us]
+
+
+def with_shutters(us, z, w, h, color, art=WINDOW):
+    return row(art, us, z, w, h) + [(SHUTTER, u + s * w * 0.76, z, w * 0.48, h, color) for u in us for s in (-1, 1)]
 
 
 def kind_of(function, has_address=False, area=0.0):

@@ -457,7 +457,7 @@ def write_ground(out, grid, fields, materials, base, built, solar, trees, surfac
 
     # Grundstücke, Beete und Belag der Höfe in halber Auflösung, das reicht für diese ruhigen Flächen
     coarse = [encode(sum(fields[p][r::2, c::2] for r in (0, 1) for c in (0, 1)) / 4) for p in ("private", "bed")]
-    Image.fromarray(np.stack([*coarse, materials[::2, ::2] * 50], axis=-1)).save(out / "layers_d.png")
+    Image.fromarray(np.stack([*coarse, materials[::2, ::2] * 20], axis=-1)).save(out / "layers_d.png")
 
     def lift(points, by):
         h = height_on(surface, bbox, points[..., 0], points[..., 1]) + by
