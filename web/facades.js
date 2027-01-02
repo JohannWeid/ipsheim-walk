@@ -103,6 +103,54 @@ const arched = (inner) => (c, w, h) => {
   c.restore();
 };
 
+/** Kirchenfenster mit Rautenverglasung in Blei. top: wo der Bogen ansetzt, bow zeichnet ihn, step: Höhe einer Raute, bars: Felder zwischen den Windeisen. */
+const leaded = (top, bow, step, bars) => (c, w, h) => {
+  const shape = (inset) => {
+    c.beginPath();
+    c.save();
+    c.translate(inset, inset * 0.5);
+    c.scale((w - 2 * inset) / w, (h - inset * 0.5) / h);
+    c.moveTo(0, h);
+    c.lineTo(0, top);
+    bow(c, w);
+    c.lineTo(w, h);
+    c.closePath();
+    c.restore();
+  };
+  shape(0);
+  c.fillStyle = "#8d8a82"; // Laibung im Schatten
+  c.fill();
+  c.save();
+  shape(20);
+  c.clip();
+  c.fillStyle = "#3d5664";
+  c.fillRect(0, 0, w, h);
+  for (const [color, a, b] of [["#557887", 0.2, 0.62], ["#86aab2", 0.34, 0.44]]) { // Himmel im Glas
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(w * 1.1, h * (a - 0.2));
+    c.lineTo(w * 1.1, h * (b - 0.2));
+    c.lineTo(0, h * (b + 0.1));
+    c.lineTo(0, h * (a + 0.1));
+    c.fill();
+  }
+  c.strokeStyle = "#26333c";
+  c.lineWidth = 3;
+  const wide = w / 6;
+  c.beginPath();
+  for (let x = -Math.ceil(h / step) * wide; x < w; x += wide) {
+    c.moveTo(x, h);
+    c.lineTo(x + (h / step) * wide, 0);
+    c.moveTo(w - x, h);
+    c.lineTo(w - x - (h / step) * wide, 0);
+  }
+  c.stroke();
+  c.fillStyle = "#26333c";
+  c.fillRect(w / 2 - 5, 0, 10, h);
+  for (let i = 1; i < bars; i++) c.fillRect(0, (h * i) / bars - 2, w, 5);
+  c.restore();
+};
+
 const PICTURES = {
   window: windows(false, false),
   curtain: windows(true, false),
@@ -276,6 +324,8 @@ const PICTURES = {
     c.fillStyle = "#dfe4e2";
     for (let y = h * 0.34; y < h * 0.86; y += 17) c.fillRect(12, y, w - 24, 9);
   },
+  lead: leaded(61, (c, w) => c.ellipse(w / 2, 61, w / 2, 61, 0, Math.PI, 0), 21, 5), // hohes Rundbogenfenster, im Bild gestaucht
+  low: leaded(44, (c, w) => c.quadraticCurveTo(w / 2, -44, w, 44), 42, 4), // kleines Stichbogenfenster darunter
 };
 const SILL = new Set(["window", "brown", "blue", "muntin", "roller", "narrow", "casement", "single", "segment"]); // Arten mit Fensterbank
 const NAMES = Object.keys(PICTURES), CELL_W = 256, CELL_H = 320, ACROSS = 4;
@@ -355,7 +405,7 @@ function flowerBox(petals) {
 /** Zeichnet Fenster, Türen, Tore und Läden aus facades.bin. Liefert die Schwärme der Blumenkästen. */
 export function addFacades(scene, culling, data) {
   // Reihenfolge wie in tools/facades.py
-  const kinds = ["window", "shutter", "small", "door", "garage", "gate", "arched", "louver", "brown", "blue", "muntin", "roller", "band", "glass", "planks", "narrow", "casement", "single", "segment", "shop"];
+  const kinds = ["window", "shutter", "small", "door", "garage", "gate", "arched", "louver", "brown", "blue", "muntin", "roller", "band", "glass", "planks", "narrow", "casement", "single", "segment", "shop", "lead", "low"];
   const cells = Object.fromEntries(NAMES.map((name) => [name, cellOf(name)])), chunks = new Map();
   const RANGE = 75, flowers = [0xe2503f, 0xf08aa0, 0xfff0d8].map((petals) => new Swarm(scene, flowerBox(petals),
     painted({ vertexColors: true, flatShading: true }, { vertex: grow(RANGE), color: "" }), RANGE));

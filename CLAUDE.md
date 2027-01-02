@@ -89,6 +89,12 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumla
   CLEAR räumt alles Erfundene entlang der Straße weg, Hecken und Jägerzäune stellt parked() neu auf.
   FLUSH: hier gibt es keinen Bordstein. In FRONTS gehört die Breite dazu, sobald mehrere Wände eines Hauses in fast dieselbe Richtung schauen, sonst
   trifft es die breiteste.
+- Pfarrkirche am Kirchplatz: tools/church.py (beide Türme, Portale, Fachwerk, Uhren, Storchennester, Kirchhof, dazu Pfarrhaus, Scheune und rosa Eckhaus),
+  tools/church_looks.py (Farben und Fenster). Mauern und die Dächer von Langhaus und Chor kommen aus LoD2. Die Turmdächer sind dort nur Pyramiden: pointed()
+  lässt sie weg, helmets() setzt Zwiebelhaube und Laterne als achteckige Mäntel ein (HOOD, SPIRE, TILED, LANTERN: Höhe und Breite, nach dem
+  Oberflächenmodell), rebuild() rückt die Ostwand des großen Turms ins Langhaus, wo sie in echt steht. Der Chor ist rund, seine drei Fenster sitzen auf
+  eigenen Ebenen (Face, glaze). Höhen zählen ab FLOOR. Kirchenfenster: LEAD und LOW in facades.py. Aussehen nach Ansichten, Wege und Hecken nach Luftbild,
+  geschätzt sind Gedenkstein, Bänke und was im Luftbild im Schatten liegt. Nach Änderungen an HOOD usw. ganz neu bauen.
 - Überdachungen (51009_1610) sind offen gezeichnet und begehbar.
 - build.py sortiert Wand und Dach nach Neigung statt nach Bezeichnung und schließt Löcher: Bei einigen Gebäuden
   (z. B. Marktplatz 12) sind die LoD2-Daten fehlerhaft.
@@ -159,7 +165,7 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumla
 - --burg ist noch nicht mit echten Daten getestet.
 
 ## Nächste Schritte (nach Absprache)
-1. Weitere Häuser wie in tools/landmarks.py nachbauen, zuerst die Kirche und den Kirchplatz (braucht Angaben oder eigene Fotos)
+1. Weitere Häuser wie in tools/landmarks.py nachbauen (braucht Angaben oder eigene Fotos)
 2. Burg Hoheneck
 
 ## Regeln

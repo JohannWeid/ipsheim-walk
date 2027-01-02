@@ -8,8 +8,8 @@ import random
 import numpy as np
 
 WINDOW, SHUTTER, SMALL, DOOR, GARAGE, GATE, ARCHED, LOUVER = range(8)
-# nur an den nachgebauten Häusern (landmarks.py, market_looks.py)
-BROWN, BLUE, MUNTIN, ROLLER, BAND, GLASS, PLANKS, NARROW, CASEMENT, SINGLE, SEGMENT, SHOP = range(8, 20)
+# nur an den nachgebauten Häusern (landmarks.py, market_looks.py), die letzten beiden sind die Kirchenfenster (church_looks.py)
+BROWN, BLUE, MUNTIN, ROLLER, BAND, GLASS, PLANKS, NARROW, CASEMENT, SINGLE, SEGMENT, SHOP, LEAD, LOW = range(8, 22)
 ROOF_RES = 4  # Zellen pro Meter im Dachhöhenraster
 
 WHITE = (255, 255, 255)

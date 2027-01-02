@@ -26,6 +26,38 @@ function lines(c, text, x, y, w, h, weight = 700, font = FONT) {
 }
 
 const SIGNS = {
+  clock: (c, w, h, text) => { // Zifferblatt der Kirche, text: Uhrzeit
+    const ring = (r, color) => {
+      c.fillStyle = color;
+      c.beginPath();
+      c.arc(w / 2, h / 2, r * w, 0, 7);
+      c.fill();
+    };
+    for (const [r, color] of [[0.495, "#d9b25c"], [0.475, "#3c2a30"], [0.335, "#d9b25c"], [0.32, "#b8392f"], [0.13, "#c9493c"]]) ring(r, color);
+    const hand = (turn, from, to, wide, color) => {
+      c.save();
+      c.translate(w / 2, h / 2);
+      c.rotate(turn * 2 * Math.PI);
+      c.fillStyle = color;
+      c.fillRect((-wide * w) / 2, -to * w, wide * w, (to - from) * w);
+      c.restore();
+    };
+    ["XII", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"].forEach((digits, i) => {
+      c.save();
+      c.translate(w / 2, h / 2);
+      c.rotate((i * Math.PI) / 6);
+      c.fillStyle = "#f6dc96";
+      c.font = `700 ${w * 0.125}px Georgia, serif`;
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillText(digits, 0, -0.404 * w, w * 0.17);
+      c.restore();
+    });
+    const [hours, minutes] = text.split(":").map(Number);
+    hand((hours + minutes / 60) / 12, -0.07, 0.27, 0.045, "#f6dc96");
+    hand(minutes / 60, -0.1, 0.43, 0.03, "#fff0c0");
+    ring(0.035, "#f6dc96");
+  },
   letters: (c, w, h, text) => { // einzelne Metallbuchstaben ohne Tafel
     c.letterSpacing = "7px";
     c.fillStyle = "#55595f";

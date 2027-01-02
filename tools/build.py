@@ -13,6 +13,7 @@ import tifffile
 from lxml import etree
 from scipy import ndimage
 
+import church
 import market
 import station
 import waldstrasse
@@ -252,6 +253,7 @@ def build_buildings(bbox, names, origin, terrain, rgb):
             if kind == "church":
                 color = WALL_COLORS[0]
             color, real_tiles, board = LOOKS.get(name, (color, None, None))
+            surfaces["WallSurface"] = church.rebuild(name, surfaces["WallSurface"])
             if name in REPLACED:
                 surfaces["WallSurface"], surfaces["RoofSurface"] = [], []
             if kind == "canopy":
@@ -272,7 +274,10 @@ def build_buildings(bbox, names, origin, terrain, rgb):
                     bridge_tris.append(local(tris, origin).reshape(-1, 3))
             else:
                 shade = tile_color(roof_color(ground, rgb, bbox), rng) if ground is not None else CANOPY_COLOR
-                tops.append(([rings for rings, _ in covers], "barn" if name in NO_CHIMNEY else kind, area, count, real_tiles or shade, board))
+                tops.append((church.welded(name, [rings for rings, _ in covers]), "barn" if name in NO_CHIMNEY else kind, area, count, real_tiles or shade, board, church.SEAM if name == church.CHURCH else 0.0))
+                for tris, tone in church.helmets(name, real_tiles):
+                    tiles_.append(local(tris, origin).reshape(-1, 3))
+                    tile_colors.append(np.tile(tone, (len(tris) * 3, 1)))
                 if solid:
                     roof_tris += [tris for _, tris in covers]
             outlines += [rings[0][:, :2] for rings in surfaces["GroundSurface"]]
@@ -284,9 +289,9 @@ def build_buildings(bbox, names, origin, terrain, rgb):
                 footprints.append([[round(float(p[0] - origin[0]), 2), round(float(origin[1] - p[1]), 2)] for p in rings[0]])
     # Dächer erst jetzt, weil ihr Überstand von den Nachbardächern abhängt
     raster = roof_raster(bbox, np.concatenate(roof_tris) if roof_tris else [])
-    for covers, kind, area, number, shade, board in tops:
+    for covers, kind, area, number, shade, board, seam in tops:
         if kind != "canopy":
-            covers, trim, trim_colors, puff = dress_roof(covers, kind, area, number, lambda e, n: raster_at(raster, ROOF_RES, bbox, e, n), board)
+            covers, trim, trim_colors, puff = dress_roof(covers, kind, area, number, lambda e, n: raster_at(raster, ROOF_RES, bbox, e, n) + seam, board)
             walls.append(np.column_stack([local(trim, origin), np.full(len(trim), -9.0)]))  # -9: Holz und Ziegel ohne Putz
             colors.append(trim_colors)
             if puff:
@@ -376,13 +381,15 @@ def plant(w, soil):
     f, house = w["fields"], ndimage.distance_transform_edt(~w["built"]) / RES
     ways = np.minimum.reduce([f["road"], f["walk"], open_path(w), f["rail"] - 1, keep_clear(w), station.off_limits(w), market.off_limits(w), waldstrasse.off_limits(w)])
     w["trees"] = clear_ways(w["peaks"], ways, f["water"], (house < 1) | (f["paved"] < 0.3), w["bbox"], soil)
-    for place in (market, waldstrasse):
+    if church.here(w):  # eigener Durchgang, sonst wechseln anderswo Bäume die Straßenseite, die zu beiden gleich weit haben
+        w["trees"] = clear_ways(w["trees"], np.minimum(ways, church.off_limits(w)), f["water"], (house < 1) | (f["paved"] < 0.3), w["bbox"], soil)
+    for place in (market, waldstrasse, church):
         if place.here(w):
             w["trees"] = market.saplings(w, w["trees"], place.SAPLINGS)
     write_points("trees.bin", w["trees"], w["origin"])
     known = {tuple(p) for p in w["peaks"][:, :2]}
     w["shifted"] = np.array([t[:2] for t in w["trees"] if tuple(t[:2]) not in known]).reshape(-1, 2)
-    w["cleared"] = [*(FREE if present(w) else []), *(ring for place in (station, market, waldstrasse) if place.here(w) for ring in place.CLEAR)]
+    w["cleared"] = [*(FREE if present(w) else []), *(ring for place in (station, market, waldstrasse, church) if place.here(w) for ring in place.CLEAR)]
 
 
 def furnish(w):
@@ -393,18 +400,18 @@ def furnish(w):
     write_sport(w, OUT, station.markings(w) + market.markings(w) + waldstrasse.markings(w))
     w["paving"], materials = pave(w)
     add_grounds(w)
-    lots, materials = waldstrasse.repaint(w, *market.repaint(w, *station.repaint(w, materials)))
-    write_ground(OUT, grid, {**w["fields"], **waldstrasse.streets(w, market.streets(w)), "path": w["paths"], "paved": w["paving"], "private": lots}, materials, w["base"], w["built"], w["solar"], w["trees"], w["surface"], origin)
+    lots, materials = church.repaint(w, *waldstrasse.repaint(w, *market.repaint(w, *station.repaint(w, materials))))
+    write_ground(OUT, grid, {**w["fields"], **church.streets(w, waldstrasse.streets(w, market.streets(w))), "path": w["paths"], "paved": w["paving"], "private": lots}, materials, w["base"], w["built"], w["solar"], w["trees"], w["surface"], origin)
     # facades.bin: x, y, z, Drehung, Breite, Höhe, Art, Rot, Grün, Blau
     openings, owner = build_facades(houses, site)
-    facade_count = write_points("facades.bin", remodel(openings, owner, houses), origin)
-    write_landmarks(w, OUT, [(play_area, "1672325"), (station.area, station.STATION), (market.area, market.PLACE), (waldstrasse.area, waldstrasse.PLACE)])
+    facade_count = write_points("facades.bin", church.glaze(remodel(openings, owner, houses), houses), origin)
+    write_landmarks(w, OUT, [(play_area, "1672325"), (station.area, station.STATION), (market.area, market.PLACE), (waldstrasse.area, waldstrasse.PLACE), (church.area, church.PLACE)])
     # [Rasterzelle, Höhe]: hier läuft man auf Brücke, Steg oder Bahnsteig statt auf dem Gelände darunter
     decks = dict(w["town"]["decks"])
     deck_cells(w["landmarks"].decks, bbox, decks)
     (OUT / "decks.json").write_text(json.dumps([[c, round(h - origin[2], 2)] for c, h in decks.items()]))
     # props.bin: x, y, z, Art, Drehung, Länge, Höhe, Anstieg über die Länge, Ton (siehe tools/props.py)
-    prop_count = write_points("props.bin", np.concatenate([tidy(place_props(w, openings, OUT), w, KINDS), *(place.parked(w) for place in (station, market, waldstrasse))]), origin)
+    prop_count = write_points("props.bin", np.concatenate([tidy(place_props(w, openings, OUT), w, KINDS), *(place.parked(w) for place in (station, market, waldstrasse, church))]), origin)
     street_count = write_streets(build_streets(houses, site), origin)
     meta = {
         "columns": w["surface"].shape[1], "rows": w["surface"].shape[0],

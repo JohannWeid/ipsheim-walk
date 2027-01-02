@@ -16,6 +16,7 @@ import numpy as np
 from scipy import ndimage
 from scipy.spatial import cKDTree
 
+from church_looks import CHURCH_FRONTS, CHURCH_LOOKS, RECTORY
 from facades import (ARCHED, BAND, BLUE, BROWN, DOOR, GARAGE, GATE, GLASS, MUNTIN, NARROW, PLANKS, ROLLER, SHUTTER, SMALL, WHITE, WINDOW, facades_of, row, with_shutters)
 from ground import field_from_mask, height_on
 from market_looks import MARKET_FRONTS, MARKET_LOOKS
@@ -31,7 +32,7 @@ IVY, HEDGE, ROSE, GERANIUM, VIOLET = (104, 150, 72), (92, 140, 72), (232, 132, 1
 RUST, MAUVE = (164, 90, 52), (184, 142, 134)
 
 REPLACED = ("8204115",)  # Überdachung am Bahnhof, station.py zeichnet sie genauer
-NO_CHIMNEY = ("1672097",)
+NO_CHIMNEY = ("1672097", RECTORY)
 # Je Haus: Putz, Ziegel, Traufbrett
 LOOKS = {
     # Weingut Hofmann, Oberndorfer Straße 20: Wohnhaus, Scheune mit Vinothek, Garagenbau
@@ -69,7 +70,7 @@ LOOKS = {
     "1671706": ((210, 232, 194), (190, 92, 70), (166, 174, 172)),
     "1672097": ((246, 224, 160), (186, 82, 72), (124, 88, 68)),
     "1671704": ((248, 222, 150), (176, 84, 68), (240, 234, 220)),
-    **MARKET_LOOKS, **WALD_LOOKS,
+    **MARKET_LOOKS, **WALD_LOOKS, **CHURCH_LOOKS,
 }
 
 
@@ -149,7 +150,7 @@ FRONTS = {
     ("1672097", 312.9): [*row(GATE, (5.5, 20.75, 23.65), 1.0, 2.3, 2.6, (150, 104, 72)), *row(MUNTIN, (1.5, 10.1, 12.9, 15.7, 28.4), 1.85, 1.0, 1.5)],
     ("1672097", 223.2): row(MUNTIN, (2.2, 5.76), 1.75, 1.0, 1.5),
     ("1672097", 42.8): [*row(DOOR, (1.7, 3.6), 0.1, 1.0, 2.15, (150, 158, 150)), *row(MUNTIN, (6.1,), 1.75, 1.0, 1.5)],
-    **MARKET_FRONTS, **WALD_FRONTS,
+    **MARKET_FRONTS, **WALD_FRONTS, **CHURCH_FRONTS,
 }
 # Löcher in Wänden: u von bis, z von bis
 HOLES = {("1672348", 62): (5.95, 9.95, 0.1, 6.15), ("1672255", 34): (6.95, 9.75, 0.06, 2.6)}

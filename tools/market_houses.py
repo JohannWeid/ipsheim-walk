@@ -577,12 +577,12 @@ def town_hall(k):
         k.solids.append([x, z, 0.15])
 
 
-def bat_dormer(wall, u, back, half=1.25, high=0.62):
+def bat_dormer(wall, u, back, half=1.25, high=0.62, tile=MARKET_LOOKS["1671685"][1]):
     """Fledermausgaube: flacher geschwungener Buckel im Dach mit dunklem Fenster."""
     low = roof_at(wall, u, back)
     if not np.isfinite(low):
         return
-    tile, curve = MARKET_LOOKS["1671685"][1], lambda t: high * (0.5 + 0.5 * np.cos(np.pi * t))
+    curve = lambda t: high * (0.5 + 0.5 * np.cos(np.pi * t))
     marks = np.linspace(-1, 1, 9)
     for a, b in zip(marks, marks[1:]):
         wall.beam(u + a * half, low + curve(a) + 0.1, u + b * half, low + curve(b) + 0.1, 0.1, tile, -back - 1.7, -back + 0.12)

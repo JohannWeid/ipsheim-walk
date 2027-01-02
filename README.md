@@ -16,7 +16,8 @@ nicht das wirkliche Aussehen der Grundstücke. Dem Original nachempfunden sind n
 rund 100 Metern (Häuser, Schloss, Rathaus, Brunnen, Pflaster), das Weingut Hofmann und die Häuser rund um die
 Minispiele: Kaubenheimer Straße um Nr. 11, Waldstraße 13, 28 und 30 mit der Friedhofskirche sowie die Festhalle am Kuhwasen
 mit dem Spielplatz daneben (Ritterburg, kleine Burg, Seilbahn, Karussell und Schaukeln), dazu der Bahnhof mit Bahnsteig, Güterschuppen und Parkplatz
-und die Waldstraße vom Bahnübergang bis zur Praxis (Pflaster, Friedhofsmauer, Hecken, Zäune und Hausfarben).
+und die Waldstraße vom Bahnübergang bis zur Praxis (Pflaster, Friedhofsmauer, Hecken, Zäune und Hausfarben) sowie die Pfarrkirche mit beiden Türmen,
+Kirchhof, Pfarrhaus und Fachwerkscheune.
 Auch dort sind Pflanzen, Rückseiten und Kleinigkeiten frei ergänzt, und in der Festhalle ist der Saal echten Ansichten nachempfunden, Bühne,
 Bar und Halloween-Schmuck sind erfunden. Die Straßennamen kommen aus den amtlichen Adressen,
 die Schilder an den Häusern sind frei platziert.
