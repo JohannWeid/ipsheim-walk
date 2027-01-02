@@ -102,8 +102,8 @@ CLEAR = [LOT, LANE, PLACE, SIDE, APRON, BED, YARD, [(260.8, 71.8), (262.8, 68.2)
 STATION, SHED = "1671706", "1672097"
 ROAD = [(317.1, -22.8), (326.7, -34.4), (332.6, -41.1), (334.9, -43.4), (339.2, -47.4), (343.8, -51.5), (348.6, -55.0), (353.8, -58.0), (357.7, -59.8), (363.2, -61.8),
         (369.0, -63.3), (375.0, -64.3), (381.0, -64.6), (387.0, -64.2), (392.0, -63.3)]
-# Bahnübergänge: Mitte, Richtung der Straße, Abstand der Haltelinien, Platz der beiden Schranken (jeweils rechts der Fahrbahn)
-CROSSINGS = [((403.0, -60.4), (0.955, 0.296), 8.8, ((394.5, -58.5), (411.5, -62.3))), ((176.6, 177.1), (0.735, 0.678), 7.8, ((172.2, 178.9), (184.9, 178.4)))]
+# Bahnübergang: Mitte, Richtung der Straße, Abstand der Haltelinien, Platz der beiden Schranken (jeweils rechts der Fahrbahn). Der in der Waldstraße hat keine, siehe waldstrasse.py
+CROSSINGS = [((403.0, -60.4), (0.955, 0.296), 8.8, ((394.5, -58.5), (411.5, -62.3)))]
 
 
 def here(w):

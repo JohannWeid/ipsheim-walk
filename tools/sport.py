@@ -15,9 +15,9 @@ from ground import PALETTE, height_on
 from landuse import CODE
 
 ANCHOR = (607279, 5487048)
-TARTAN, SLAB, SAND, BAY, WHITE, YELLOW, JOINT = range(7)  # Reihenfolge wie TONES in web/sport.js, BAY und JOINT braucht station.py
+TARTAN, SLAB, SAND, BAY, PAVER, WHITE, YELLOW, JOINT = range(8)  # Reihenfolge wie TONES in web/sport.js, BAY und JOINT braucht station.py, PAVER waldstrasse.py
 PAINT = {TARTAN: (190, 96, 78), SLAB: (222, 212, 194), SAND: (236, 214, 164)}  # Farbe auf der Karte und unter dem gezeichneten Belag
-LIFT = {SLAB: 0.012, TARTAN: 0.018, SAND: 0.018, BAY: 0.012, WHITE: 0.03, YELLOW: 0.03, JOINT: 0.03}
+LIFT = {SLAB: 0.012, TARTAN: 0.018, SAND: 0.018, BAY: 0.012, PAVER: 0.012, WHITE: 0.03, YELLOW: 0.03, JOINT: 0.03}
 
 
 class Frame:

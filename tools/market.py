@@ -91,10 +91,10 @@ def off_limits(w):
     return field_from_mask(fill(w, BAY, *JUNCTION, LOT, BANK_LOT, strip((-4.6, -3), (-0.8, -1), 1.8)), 0.5)
 
 
-def saplings(w, trees):
+def saplings(w, trees, spots=SAPLINGS):
     """Junge Bäume, die im Oberflächenmodell zu klein sind. Zeilen wie in trees, der Farbton kommt vom nächsten echten Baum."""
     rows = []
-    for x, z, high, radius in SAPLINGS if here(w) else []:
+    for x, z, high, radius in spots:
         e, n = to_map((x, z))
         near = trees[np.hypot(trees[:, 0] - e, trees[:, 1] - n).argmin()]
         rows.append([e, n, float(height_on(w["surface"], w["bbox"], e, n)), high, radius, *near[5:]])

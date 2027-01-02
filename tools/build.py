@@ -15,6 +15,7 @@ from scipy import ndimage
 
 import market
 import station
+import waldstrasse
 from backdrop import write_backdrop
 from common import OUT, RAW, load_config, products
 from facades import ROOF_RES, Site, build_facades, kind_of, raster_at, roof_raster
@@ -373,13 +374,15 @@ def plant(w, soil):
     peaks bleiben die Kronengipfel. Nach ihnen richten sich die erfundenen Kleinteile, damit deren fester Zufall gleich bleibt.
     """
     f, house = w["fields"], ndimage.distance_transform_edt(~w["built"]) / RES
-    ways = np.minimum.reduce([f["road"], f["walk"], open_path(w), f["rail"] - 1, keep_clear(w), station.off_limits(w), market.off_limits(w)])
+    ways = np.minimum.reduce([f["road"], f["walk"], open_path(w), f["rail"] - 1, keep_clear(w), station.off_limits(w), market.off_limits(w), waldstrasse.off_limits(w)])
     w["trees"] = clear_ways(w["peaks"], ways, f["water"], (house < 1) | (f["paved"] < 0.3), w["bbox"], soil)
-    w["trees"] = market.saplings(w, w["trees"])
+    for place in (market, waldstrasse):
+        if place.here(w):
+            w["trees"] = market.saplings(w, w["trees"], place.SAPLINGS)
     write_points("trees.bin", w["trees"], w["origin"])
     known = {tuple(p) for p in w["peaks"][:, :2]}
     w["shifted"] = np.array([t[:2] for t in w["trees"] if tuple(t[:2]) not in known]).reshape(-1, 2)
-    w["cleared"] = [*(FREE if present(w) else []), *(station.CLEAR if station.here(w) else []), *(market.CLEAR if market.here(w) else [])]
+    w["cleared"] = [*(FREE if present(w) else []), *(ring for place in (station, market, waldstrasse) if place.here(w) for ring in place.CLEAR)]
 
 
 def furnish(w):
@@ -387,21 +390,21 @@ def furnish(w):
     bbox, origin, grid, site, houses = w["bbox"], w["origin"], w["grid"], w["site"], w["town"]["houses"]
     e, n, _ = origin
     color_ground(w)
-    write_sport(w, OUT, station.markings(w) + market.markings(w))
+    write_sport(w, OUT, station.markings(w) + market.markings(w) + waldstrasse.markings(w))
     w["paving"], materials = pave(w)
     add_grounds(w)
-    lots, materials = market.repaint(w, *station.repaint(w, materials))
-    write_ground(OUT, grid, {**w["fields"], **market.streets(w), "path": w["paths"], "paved": w["paving"], "private": lots}, materials, w["base"], w["built"], w["solar"], w["trees"], w["surface"], origin)
+    lots, materials = waldstrasse.repaint(w, *market.repaint(w, *station.repaint(w, materials)))
+    write_ground(OUT, grid, {**w["fields"], **waldstrasse.streets(w, market.streets(w)), "path": w["paths"], "paved": w["paving"], "private": lots}, materials, w["base"], w["built"], w["solar"], w["trees"], w["surface"], origin)
     # facades.bin: x, y, z, Drehung, Breite, Höhe, Art, Rot, Grün, Blau
     openings, owner = build_facades(houses, site)
     facade_count = write_points("facades.bin", remodel(openings, owner, houses), origin)
-    write_landmarks(w, OUT, [(play_area, "1672325"), (station.area, station.STATION), (market.area, market.PLACE)])
+    write_landmarks(w, OUT, [(play_area, "1672325"), (station.area, station.STATION), (market.area, market.PLACE), (waldstrasse.area, waldstrasse.PLACE)])
     # [Rasterzelle, Höhe]: hier läuft man auf Brücke, Steg oder Bahnsteig statt auf dem Gelände darunter
     decks = dict(w["town"]["decks"])
     deck_cells(w["landmarks"].decks, bbox, decks)
     (OUT / "decks.json").write_text(json.dumps([[c, round(h - origin[2], 2)] for c, h in decks.items()]))
     # props.bin: x, y, z, Art, Drehung, Länge, Höhe, Anstieg über die Länge, Ton (siehe tools/props.py)
-    prop_count = write_points("props.bin", np.concatenate([tidy(place_props(w, openings, OUT), w, KINDS), station.parked(w), market.parked(w)]), origin)
+    prop_count = write_points("props.bin", np.concatenate([tidy(place_props(w, openings, OUT), w, KINDS), *(place.parked(w) for place in (station, market, waldstrasse))]), origin)
     street_count = write_streets(build_streets(houses, site), origin)
     meta = {
         "columns": w["surface"].shape[1], "rows": w["surface"].shape[0],

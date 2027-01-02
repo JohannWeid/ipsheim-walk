@@ -69,7 +69,7 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumla
   Gezeichnet wird alles als Teile in landmarks.bin (je Teil 40 Byte), Kies liegt im Feld path, Pflaster in paving. FREE: hier weder Bäume noch
   Erfundenes, darin auch RUN, eine Ecke der Fritz-Strecke. Schriftzug, Bänke und Fahrradständer an der Halle sind erfunden.
 - Bahnhof und das Stück bis zur Festhalle: tools/station.py (Bahnhofsgebäude, Bahnsteig, Wartehaus, Güterschuppen, Fahrradstand, Pumpe, Parkplatz mit
-  Ladesäule, zwei Bahnübergänge, Steg). Lage und Maße nach Luftbild, Gelände und Oberflächenmodell, Aussehen nach Ansichten. Geschätzt: Giebel und
+  Ladesäule, Bahnübergang an der Bahnhofstraße, Steg). Lage und Maße nach Luftbild, Gelände und Oberflächenmodell, Aussehen nach Ansichten. Geschätzt: Giebel und
   Straßenseite des Schuppens, Anbau des Bahnhofs, Schranken. Der Steg ist erfunden, der Fußweg aus den amtlichen Daten liefe sonst durch den Bach.
   beside(s, off) rechnet neben dem Gleis, lot(u, v) auf dem Parkplatz. FLOORS: Beläge, MEADOWS: Wiese, CLEAR: nichts Erfundenes, BAYS und PARKED:
   Buchten und abgestellte Autos. repaint() ändert Beläge, markings() die gemalten Flächen in courts.bin. REPLACED in landmarks.py blendet ein Gebäude der
@@ -81,6 +81,14 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumla
   FLUSH: Pflaster ohne Bordstein auf Straßenhöhe, BROAD: Gehsteig bis an die Häuser, BEDS: Beete, SAPLINGS: Bäume, die im Oberflächenmodell fehlen.
   streets() ändert Fahrbahn und Gehsteig nur für die Zeichnung, w["fields"] bleibt gleich, sonst würfelt der Ort neu. Der Startpunkt muss frei bleiben.
   Nach Änderungen an LOOKS, CLEAR oder SAPLINGS reicht furnish() nicht, dann ganz neu bauen.
+- Vom Bahnhof zur Praxis (Waldstraße 19): tools/waldstrasse.py (Bahnübergang ohne Schranken, Vorplatz und Mauer am Friedhof, Pflasterbänder, Inseln, Hecken,
+  Zäune, Laternen, Autos, Gauben), tools/waldstrasse_looks.py (Farben und Fenster je Haus). Lage und Maße nach Luftbild, Aussehen nach Ansichten, geschätzt
+  sind Höfe, Rückseiten und die Straße "Am Bahnhof". Die Praxis heißt nur "Praxis", keine Namen. Belag paver (Nummer 5 in layers_d) ist graues Rechteckpflaster,
+  er gilt auch für Gehsteig und Plätze, granite ist Großpflaster. Der Ton PAVER in courts.bin pflastert Stücke der Fahrbahn, gezeichnet mit PAVERS aus
+  web/ground.js. streets() nimmt das Ergebnis aus market.py und ändert nur die Zeichnung. Die Inseln halten 2 m Abstand zur Fritz-Strecke (ROUTE).
+  CLEAR räumt alles Erfundene entlang der Straße weg, Hecken und Jägerzäune stellt parked() neu auf.
+  FLUSH: hier gibt es keinen Bordstein. In FRONTS gehört die Breite dazu, sobald mehrere Wände eines Hauses in fast dieselbe Richtung schauen, sonst
+  trifft es die breiteste.
 - Überdachungen (51009_1610) sind offen gezeichnet und begehbar.
 - build.py sortiert Wand und Dach nach Neigung statt nach Bezeichnung und schließt Löcher: Bei einigen Gebäuden
   (z. B. Marktplatz 12) sind die LoD2-Daten fehlerhaft.

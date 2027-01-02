@@ -37,13 +37,13 @@ FRAMED = (CASEMENT, SINGLE, SEGMENT, SHOP, ROLLER, BROWN, MUNTIN, GLASS, DOOR, N
 
 # ---- Helfer, die für mehrere Häuser gelten ----
 
-def trims(k):
+def trims(k, colors=TRIMS, plinths=PLINTHS):
     """Gewände mit Fensterbank und Sockel an allen beschriebenen Seiten."""
     for (name, *which), items in FRONTS.items():
-        if name not in MARKET_LOOKS or name not in k.houses or not items:
+        if name not in {*colors, *plinths} or name not in k.houses or not items:
             continue
         wall = k.wall(name, *which)
-        color, wide = TRIMS.get(name, (None, 0))
+        color, wide = colors.get(name, (None, 0))
         for art, u, z, w, h, *_ in items if color else []:
             if art not in FRAMED or min(w, h) < 0.55:
                 continue
@@ -55,8 +55,8 @@ def trims(k):
                 wall.box(u - w / 2 - wide - 0.03, u + w / 2 + wide + 0.03, z - wide - 0.05, z - wide + 0.05, 0, 0.09, color)
             if art == SEGMENT:
                 arch_top(wall, u, z + high, w + 2 * wide, h - high + wide, color)
-        if name in PLINTHS:
-            high, tone = PLINTHS[name]
+        if name in plinths:
+            high, tone = plinths[name]
             gaps = sorted((u - w / 2 - wide, u + w / 2 + wide) for art, u, z, w, h, *_ in items if z < high + 0.1)
             at = 0.0
             for a, b in [*gaps, (wall.width, wall.width)]:

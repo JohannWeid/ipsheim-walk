@@ -20,6 +20,7 @@ from facades import (ARCHED, BAND, BLUE, BROWN, DOOR, GARAGE, GATE, GLASS, MUNTI
 from ground import field_from_mask, height_on
 from market_looks import MARKET_FRONTS, MARKET_LOOKS
 from surface import MATERIALS
+from waldstrasse_looks import WALD_FRONTS, WALD_LOOKS
 
 ANCHOR = np.array([607279.0, 5487048.0])
 BOX, ROD, LEAF, RING, ROOF = range(5)  # Formen wie in web/landmarks.js
@@ -68,11 +69,11 @@ LOOKS = {
     "1671706": ((210, 232, 194), (190, 92, 70), (166, 174, 172)),
     "1672097": ((246, 224, 160), (186, 82, 72), (124, 88, 68)),
     "1671704": ((248, 222, 150), (176, 84, 68), (240, 234, 220)),
-    **MARKET_LOOKS,
+    **MARKET_LOOKS, **WALD_LOOKS,
 }
 
 
-BEIGE, MAROON, GREEN = (255, 238, 216), (128, 56, 48), (84, 136, 92)
+BEIGE, MAROON, GREEN = (255, 238, 216), (128, 56, 48), (62, 104, 74)
 # (Haus, Blickrichtung): Öffnungen (Art, Mitte u, Unterkante z, Breite, Höhe, Farbe, optional Tiefe o). Andere Wände behalten die erzeugten.
 FRONTS = {
     # Wohnhaus, Hofseite: links die Straße, rechts die Vinothek
@@ -107,12 +108,12 @@ FRONTS = {
     ("1671843", 214): [*row(MUNTIN, (2.4, 5.25, 8.1), 1.05, 1.2, 1.4), *row(MUNTIN, (3.7, 6.8), 4.2, 1.1, 1.15)],
     ("1672255", 34): [*row(GARAGE, (1.85, 4.95), 0.05, 2.6, 2.2, OX), (PLANKS, 8.4, 0.1, 1.0, 2.05, (118, 82, 62), -2.16), (DOOR, 11.1, 0.38, 1.05, 2.15, (76, 112, 164))],
     # Waldstraße 28: Tor, Kellertür unter dem Vordach
-    ("1672254", 33): [*row(PLANKS, (1.65, 3.2), 0.4, 1.55, 3.9, (122, 80, 60)), (PLANKS, 8.6, 0.25, 1.05, 2.0, (122, 80, 60)), (SMALL, 8.3, 4.1, 0.7, 0.7, WHITE)],
+    ("1672254", 33): [*row(PLANKS, (1.65, 3.2), 0.4, 1.55, 3.9, (122, 80, 60)), (PLANKS, 8.6, 0.25, 1.05, 2.0, (66, 58, 56)), (SMALL, 8.3, 4.1, 0.7, 0.7, WHITE)],
     ("1672254", 299): [(PLANKS, 4.2, 2.7, 1.1, 1.35, (122, 80, 60)), *row(SMALL, (8.4, 13.2), 1.9, 0.75, 0.65)],
     ("1671842", 38): row(ARCHED, (2.0, 5.55, 9.1), 1.9, 1.35, 3.6, (226, 222, 214)),
     ("1671842", 218): row(ARCHED, (2.0, 5.5, 9.0), 2.3, 1.35, 3.4, (226, 222, 214)),
     ("1671826", 226): [*with_shutters((2.1, 5.4), 1.2, 1.1, 1.3, GREEN), *with_shutters((2.6, 5.4), 5.2, 1.0, 1.15, GREEN)],
-    ("1671826", 136): [*with_shutters((1.9, 4.9), 1.2, 1.1, 1.3, GREEN), (DOOR, 7.3, 0.15, 1.05, 2.1, (92, 136, 98)), *with_shutters((11.2,), 1.2, 1.1, 1.3, GREEN)],
+    ("1671826", 136): [*with_shutters((1.9, 4.9), 1.2, 1.1, 1.3, GREEN), (DOOR, 7.3, 0.15, 1.05, 2.1, (62, 104, 74)), *with_shutters((11.2,), 1.2, 1.1, 1.3, GREEN)],
     # Festhalle: Halle und Seitenbau
     ("1672325", 326, 15.6): [*row(BLUE, (1.7, 3.5, 5.3, 7.1), 0.75, 0.95, 2.1), *row(BLUE, (9.4, 12.6), 4.7, 1.35, 1.4), (BLUE, 11.0, 4.7, 0.75, 1.4, WHITE)],
     ("1672325", 326, 7.8): [*row(BLUE, (1.6, 3.6, 5.6), 0.75, 0.95, 2.1)],
@@ -148,7 +149,7 @@ FRONTS = {
     ("1672097", 312.9): [*row(GATE, (5.5, 20.75, 23.65), 1.0, 2.3, 2.6, (150, 104, 72)), *row(MUNTIN, (1.5, 10.1, 12.9, 15.7, 28.4), 1.85, 1.0, 1.5)],
     ("1672097", 223.2): row(MUNTIN, (2.2, 5.76), 1.75, 1.0, 1.5),
     ("1672097", 42.8): [*row(DOOR, (1.7, 3.6), 0.1, 1.0, 2.15, (150, 158, 150)), *row(MUNTIN, (6.1,), 1.75, 1.0, 1.5)],
-    **MARKET_FRONTS,
+    **MARKET_FRONTS, **WALD_FRONTS,
 }
 # Löcher in Wänden: u von bis, z von bis
 HOLES = {("1672348", 62): (5.95, 9.95, 0.1, 6.15), ("1672255", 34): (6.95, 9.75, 0.06, 2.6)}
@@ -159,7 +160,7 @@ PLANTS, FIXED = ("bush", "hedge"), ("lamp", "rock", "net", "railing", "mast")  #
 LOOSE = ("bench", "bin", "planter", "pot", "flowers", "bed", "parasol", "gnome", "laundry", "woodpile", "swing", "slide", "sandbox", "rock", "lamp", "townsign")  # weicht einem Stamm
 TRELLIS = [(-80, -359.5), (-76, -358.5), (-71.5, -339.5), (-74.5, -339)]  # vor Haus 7 ein Jägerzaun statt des erfundenen Lattenzauns
 HALL_FRONT = [(282.8, -136.4), (289, -141.2), (293.2, -147), (297, -147.4), (301, -144.2), (298.6, -141.6), (296.4, -142.4), (291.4, -139.4), (287.6, -137.2)]  # Vorplatz der Festhalle
-PAVED = [([*WEST_YARD[:5], (-239, 145.2)], "paving"), (FORECOURT, "concrete"), (HALL_FRONT, "paving")]  # im Luftbild von Bäumen und Schatten verdeckt
+PAVED = [([*WEST_YARD[:5], (-239, 145.2)], "paving"), (FORECOURT, "granite"), (HALL_FRONT, "paving")]  # im Luftbild von Bäumen und Schatten verdeckt
 
 
 def angle_of(heading):
@@ -665,6 +666,14 @@ def fritz_home(k):
     for i in range(46):  # auf dem Dach, zum First hin schmaler
         t = k.random.random() ** 1.4
         wing.leaf(k.random.uniform(6 + 2.4 * t, 12.3 - 1.6 * t), 3.6 + 1.5 * t, 0.3 - 1.35 * t, (0.75, 0.3, 0.75), wine)
+    # Zur Straße ein niedriges Natursteinmäuerchen am Fuß der Böschung, dahinter üppige Stauden
+    edge = [np.array(p) for p in ((236.0, 229.9), (240.4, 232.6), (243.6, 234.5), (245.6, 235.2), (248.6, 236.5), (253.4, 240.0))]
+    k.stones(edge, 0.48, 0.34)
+    for p, q in zip(edge, edge[1:]):
+        count = max(2, round(np.linalg.norm(q - p) / 0.8))
+        for i in range(count):
+            x, z = p + (q - p) * (i + 0.5) / count + np.array([-0.53, 0.85]) * (0.62 + 0.75 * (i % 2))
+            k.bush(float(x), float(z), k.random.uniform(0.65, 1.15), (104, 148, 78) if i % 3 else (132, 160, 92), 0.1, tones[i % 6])
     for x, z in ((256.8, 250.2), (259.2, 245.2)):  # Bäume in Sandsteinringen
         ring = [(x + 0.95 * np.cos(t), z + 0.95 * np.sin(t)) for t in np.linspace(0, 2 * np.pi, 9)]
         k.stones(ring, 0.36, 0.28)
@@ -682,11 +691,15 @@ def fritz_home(k):
     front.box(0.78, 4.08, 4.3, 4.5, 0, 0.1, OAK)
     front.box(2.4, 2.45, 0.4, 4.3, 0.05, 0.07, DARK)
     front.sign("inn", "Winzerhof &|Häckerstube|Engel", 6.0, 3.35, 2.5, 1.25, 0.06)
-    front.slab(7.35, 9.95, (0, 3.0), (1.25, 2.5), 0.1, (196, 98, 72))
-    for u in (7.5, 9.8):
-        front.rod(u, 1.1, 0.1, 2.5, 0.13, (150, 78, 58))
-        k.solids.append([*front.at(u, 1.1), 0.12])
-    front.box(7.4, 9.9, 2.42, 2.55, 1.04, 1.16, (150, 78, 58))
+    for u in (7.5, 9.7):  # kleines Satteldach auf runden Holzstützen
+        front.rod(u, 1.2, 0.1, 2.5, 0.15, (150, 98, 70))
+        k.solids.append([*front.at(u, 1.2), 0.12])
+        front.box(u - 0.06, u + 0.06, 2.45, 2.57, 0, 1.3, (150, 98, 70))
+    front.box(7.44, 9.76, 2.45, 2.57, 1.14, 1.26, (150, 98, 70))
+    for s in (-1, 1):
+        front.beam(8.6 + s * 1.42, 2.5, 8.6, 3.4, 0.11, (196, 92, 68), 0, 1.45)
+    for i in range(6):  # Holzgiebel
+        front.box(8.6 - 1.05 + i * 0.175, 8.6 + 1.05 - i * 0.175, 2.57 + i * 0.12, 2.69 + i * 0.12, 1.14, 1.2, (142, 92, 66), 0.06)
     front.beam(10.0, 3.6, 10.0, 3.66, 0.05, DARK, 0, 0.5)  # Laterne an der Ecke
     front.box(9.9, 10.1, 3.2, 3.55, 0.35, 0.55, (250, 226, 160))
     # Friedhofskirche: Ecken und Fenstergewände aus grauem Sandstein, Dachreiter

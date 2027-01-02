@@ -1,10 +1,11 @@
 // Sportgelände: Beläge und Linien als Flächen knapp über dem Boden, dazu die Banden mit Werbung. Lage und Maße kommen aus tools/sport.py.
 import * as THREE from "three";
 import { paint } from "./facades.js";
+import { PAVERS } from "./ground.js";
 import { painted, splitTriangles } from "./style.js";
 
-const TONES = [0xc0604c, 0xded4c2, 0xecd6a4, 0xccc4b8, 0xf6f2e8, 0xf2d070, 0x9c948c]; // Tartan, Platten, Sand, Parkbucht, weiße und gelbe Linien, Trennreihe, wie in tools/sport.py
-const LINES = 4; // ab diesem Ton sind es Linien
+const TONES = [0xc0604c, 0xded4c2, 0xecd6a4, 0xccc4b8, 0xffffff, 0xf6f2e8, 0xf2d070, 0x9c948c]; // Tartan, Platten, Sand, Parkbucht, graues Pflaster, weiße und gelbe Linien, Trennreihe, wie in tools/sport.py
+const PAVER = 4, LINES = 5; // das Pflaster zeichnet der Shader, ab LINES sind es Linien
 const HIGH = 0.9, LOW = 0.06, THICK = 0.07; // Ober- und Unterkante der Banden, Stärke
 
 // Alles erfunden: keine echten Firmen
@@ -68,17 +69,19 @@ function addBoards(scene, culling, boards) {
 
 /** Liefert die Banden als Hindernisse [x, z, Radius]. */
 export function addSport(scene, culling, courts, { boards }) {
-  const color = TONES.map((hex) => new THREE.Color(hex).toArray()), floor = [[], []], tint = [[], []];
+  const color = TONES.map((hex) => new THREE.Color(hex).toArray()), floor = [[], [], []], tint = [[], [], []];
   for (let i = 0; i < courts.length; i += 4) {
-    const tone = courts[i + 3], kind = tone < LINES ? 0 : 1;
+    const tone = courts[i + 3], kind = tone === PAVER ? 2 : tone < LINES ? 0 : 1;
     floor[kind].push(courts[i], courts[i + 1], courts[i + 2]);
     tint[kind].push(...color[tone]);
   }
   floor.forEach((position, kind) => {
     if (!position.length) return;
     // Linien liegen auf dem Belag, der Belag auf dem Gelände: der Versatz hält sie auch in der Ferne auseinander
-    const lift = kind ? -5 : -2, material = painted({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: lift, polygonOffsetUnits: lift }, {
-      color: kind ? "diffuseColor.rgb *= mix(0.86, 1.0, smoothstep(0.35, 0.45, texture2D(uNoise, vWorld.xz / 6.0).a));"
+    const lift = kind === 1 ? -5 : -2, material = painted({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: lift, polygonOffsetUnits: lift }, {
+      head: kind === 2 ? PAVERS : "",
+      color: kind === 2 ? "diffuseColor.rgb = pavers(vWorld.xz, vec2(0.3, 0.2), PAVER_TONE, clamp(max(length(dFdx(vWorld.xz)), length(dFdy(vWorld.xz))) * 0.75, 0.015, 3.0));"
+        : kind ? "diffuseColor.rgb *= mix(0.86, 1.0, smoothstep(0.35, 0.45, texture2D(uNoise, vWorld.xz / 6.0).a));"
         : `diffuseColor.rgb *= (0.9 + 0.2 * smoothstep(0.35, 0.65, texture2D(uNoise, vWorld.xz / 23.0).g)) * (0.9 + 0.16 * texture2D(uPattern, vWorld.xz / 4.0).b);`,
     });
     for (const { geometry, x, z } of splitTriangles({ position: [new Float32Array(position), 3], color: [new Float32Array(tint[kind]), 3] }, 80)) {

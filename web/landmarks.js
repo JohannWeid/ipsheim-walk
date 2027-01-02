@@ -257,7 +257,37 @@ const SIGNS = {
     c.fill();
     c.restore();
   },
+  // Rund um die Waldstraße, siehe tools/waldstrasse.py
+  limit: (c, w, h, text) => { // Tempolimit
+    disc(c, w, h, "#c8342c", 0.5);
+    disc(c, w, h, "#fffdf6", 0.38);
+    c.fillStyle = "#26242a";
+    lines(c, text, w * 0.18, h * 0.27, w * 0.64, h * 0.46);
+  },
+  bake: (c, w, h, text) => { // Bake vor dem Bahnübergang, text: Zahl der roten Streifen
+    plain(c, w, h, "", "#fffdf6", "#fffdf6");
+    c.fillStyle = "#c8342c";
+    for (let i = 0; i < +text; i++) slant(c, w, h * (0.2 + i * 0.27), h * 0.13, w * 0.5);
+  },
+  marker: (c, w, h) => { // rot-weiße Bake an der Insel
+    plain(c, w, h, "", "#fffdf6", "#fffdf6");
+    c.fillStyle = "#c8342c";
+    for (let i = -1; i < 5; i++) slant(c, w, h * (i * 0.25), h * 0.125, w * 0.9);
+  },
+  surgery: (c, w, h, text) => { // weiß mit rotem Rahmen
+    plain(c, w, h, "", "#c23a34", "#c23a34");
+    c.fillStyle = "#fffdf6";
+    c.fillRect(w * 0.035, h * 0.07, w * 0.93, h * 0.86);
+    c.fillStyle = "#3a3c42";
+    lines(c, text, w * 0.14, h * 0.26, w * 0.72, h * 0.48);
+  },
 };
+/** Schräger Streifen über die ganze Breite. */
+function slant(c, w, y, thick, rise) {
+  c.beginPath();
+  for (const [u, v] of [[0, y + rise], [w, y], [w, y + thick], [0, y + thick + rise]]) c.lineTo(u, v);
+  c.fill();
+}
 function plain(c, w, h, text, back, front, fill = 0.8) {
   c.fillStyle = back;
   c.fillRect(0, 0, w, h);
