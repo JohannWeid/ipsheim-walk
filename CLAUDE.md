@@ -95,6 +95,13 @@ Ziel zuerst: begehbar. Danach schrittweise wiedererkennbar. Spielinhalt: Herumla
   Oberflächenmodell), rebuild() rückt die Ostwand des großen Turms ins Langhaus, wo sie in echt steht. Der Chor ist rund, seine drei Fenster sitzen auf
   eigenen Ebenen (Face, glaze). Höhen zählen ab FLOOR. Kirchenfenster: LEAD und LOW in facades.py. Aussehen nach Ansichten, Wege und Hecken nach Luftbild,
   geschätzt sind Gedenkstein, Bänke und was im Luftbild im Schatten liegt. Nach Änderungen an HOOD usw. ganz neu bauen.
+- Oberndorfer Straße von der Kirche bis zum Weingut (Nr. 2 bis 18, Apotheke, Nr. 15): tools/oberndorfer.py (Gehsteige, Rinnen, Höfe, Zäune, Beete, Laternen, Gauben,
+  Vorgarten und Terrasse von Nr. 18, dazu am rosa Eckhaus das Strauchbeet und am großen Kirchturm die überdachte Treppe), tools/oberndorfer_looks.py (Farben und
+  Fenster). Lage und Maße nach Luftbild, Aussehen nach Ansichten, geschätzt sind Rückseiten und Höfe, soweit man sie von der Straße nicht sieht. Die Apotheke heißt nur
+  Apotheke, ohne Logo. Der Hof des Weinguts bleibt in landmarks.py. CENTRE ist die Mitte der Fahrbahn, reach(half) der Streifen daneben. Belag tar (Nummer 7 in
+  layers_d) ist Asphalt auf dem Gehsteig. gutter() legt die Granitrinne an den Fahrbahnrand. NO_MODULES: dunkle Dächer, die find_solar für Solarmodule hält, MODULES:
+  die echten. ahead() rückt Fenster vor, wo eine Wand in den Daten schräg zur gemeinsamen Ebene steht, sonst verdeckt sie die Fasche.
+  Ein neuer Ort kommt in build.py immer ans Ende der Listen und bekommt einen eigenen Durchgang von clear_ways, damit anderswo alles stehen bleibt.
 - Überdachungen (51009_1610) sind offen gezeichnet und begehbar.
 - build.py sortiert Wand und Dach nach Neigung statt nach Bezeichnung und schließt Löcher: Bei einigen Gebäuden
   (z. B. Marktplatz 12) sind die LoD2-Daten fehlerhaft.

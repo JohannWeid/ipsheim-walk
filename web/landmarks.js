@@ -313,6 +313,20 @@ const SIGNS = {
     c.fillStyle = "#3a3c42";
     lines(c, text, w * 0.14, h * 0.26, w * 0.72, h * 0.48);
   },
+  // An der Oberndorfer Straße, siehe tools/oberndorfer.py
+  priority: (c, w, h) => { // Vorfahrtstraße
+    for (const [color, s] of [["#fffdf6", 0.5], ["#3a3c42", 0.46], ["#fffdf6", 0.44], ["#f2b832", 0.3]]) {
+      c.fillStyle = color;
+      c.beginPath();
+      for (const [x, y] of [[0, -s], [s, 0], [0, s], [-s, 0]]) c.lineTo(w * (0.5 + x), h * (0.5 + y));
+      c.fill();
+    }
+  },
+  pharmacy: (c, w, h, text) => plain(c, w, h, text, "#b8322c", "#fffdf6", 0.56),
+  speed: (c, w, h, text) => { // leuchtende Ziffern
+    c.fillStyle = "#ffc23c";
+    lines(c, text, 0, 0, w, h, 700, "'Courier New', monospace");
+  },
 };
 /** Schräger Streifen über die ganze Breite. */
 function slant(c, w, y, thick, rise) {

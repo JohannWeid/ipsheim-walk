@@ -15,6 +15,7 @@ from scipy import ndimage
 
 import church
 import market
+import oberndorfer
 import station
 import waldstrasse
 from backdrop import write_backdrop
@@ -381,15 +382,17 @@ def plant(w, soil):
     f, house = w["fields"], ndimage.distance_transform_edt(~w["built"]) / RES
     ways = np.minimum.reduce([f["road"], f["walk"], open_path(w), f["rail"] - 1, keep_clear(w), station.off_limits(w), market.off_limits(w), waldstrasse.off_limits(w)])
     w["trees"] = clear_ways(w["peaks"], ways, f["water"], (house < 1) | (f["paved"] < 0.3), w["bbox"], soil)
-    if church.here(w):  # eigener Durchgang, sonst wechseln anderswo Bäume die Straßenseite, die zu beiden gleich weit haben
-        w["trees"] = clear_ways(w["trees"], np.minimum(ways, church.off_limits(w)), f["water"], (house < 1) | (f["paved"] < 0.3), w["bbox"], soil)
-    for place in (market, waldstrasse, church):
+    for place in (church, oberndorfer):  # eigene Durchgänge, sonst wechseln anderswo Bäume die Straßenseite, die zu beiden gleich weit haben
+        if place.here(w):
+            ways = np.minimum(ways, place.off_limits(w))
+            w["trees"] = clear_ways(w["trees"], ways, f["water"], (house < 1) | (f["paved"] < 0.3), w["bbox"], soil)
+    for place in (market, waldstrasse, church, oberndorfer):
         if place.here(w):
             w["trees"] = market.saplings(w, w["trees"], place.SAPLINGS)
     write_points("trees.bin", w["trees"], w["origin"])
     known = {tuple(p) for p in w["peaks"][:, :2]}
     w["shifted"] = np.array([t[:2] for t in w["trees"] if tuple(t[:2]) not in known]).reshape(-1, 2)
-    w["cleared"] = [*(FREE if present(w) else []), *(ring for place in (station, market, waldstrasse, church) if place.here(w) for ring in place.CLEAR)]
+    w["cleared"] = [*(FREE if present(w) else []), *(ring for place in (station, market, waldstrasse, church, oberndorfer) if place.here(w) for ring in place.CLEAR)]
 
 
 def furnish(w):
@@ -397,21 +400,23 @@ def furnish(w):
     bbox, origin, grid, site, houses = w["bbox"], w["origin"], w["grid"], w["site"], w["town"]["houses"]
     e, n, _ = origin
     color_ground(w)
-    write_sport(w, OUT, station.markings(w) + market.markings(w) + waldstrasse.markings(w))
+    write_sport(w, OUT, station.markings(w) + market.markings(w) + waldstrasse.markings(w) + oberndorfer.markings(w))
     w["paving"], materials = pave(w)
     add_grounds(w)
-    lots, materials = church.repaint(w, *waldstrasse.repaint(w, *market.repaint(w, *station.repaint(w, materials))))
+    lots, materials = station.repaint(w, materials)
+    for place in (market, waldstrasse, church, oberndorfer):
+        lots, materials = place.repaint(w, lots, materials)
     write_ground(OUT, grid, {**w["fields"], **church.streets(w, waldstrasse.streets(w, market.streets(w))), "path": w["paths"], "paved": w["paving"], "private": lots}, materials, w["base"], w["built"], w["solar"], w["trees"], w["surface"], origin)
     # facades.bin: x, y, z, Drehung, Breite, Höhe, Art, Rot, Grün, Blau
     openings, owner = build_facades(houses, site)
     facade_count = write_points("facades.bin", church.glaze(remodel(openings, owner, houses), houses), origin)
-    write_landmarks(w, OUT, [(play_area, "1672325"), (station.area, station.STATION), (market.area, market.PLACE), (waldstrasse.area, waldstrasse.PLACE), (church.area, church.PLACE)])
+    write_landmarks(w, OUT, [(play_area, "1672325"), (station.area, station.STATION), *((place.area, place.PLACE) for place in (market, waldstrasse, church, oberndorfer))])
     # [Rasterzelle, Höhe]: hier läuft man auf Brücke, Steg oder Bahnsteig statt auf dem Gelände darunter
     decks = dict(w["town"]["decks"])
     deck_cells(w["landmarks"].decks, bbox, decks)
     (OUT / "decks.json").write_text(json.dumps([[c, round(h - origin[2], 2)] for c, h in decks.items()]))
     # props.bin: x, y, z, Art, Drehung, Länge, Höhe, Anstieg über die Länge, Ton (siehe tools/props.py)
-    prop_count = write_points("props.bin", np.concatenate([tidy(place_props(w, openings, OUT), w, KINDS), *(place.parked(w) for place in (station, market, waldstrasse, church))]), origin)
+    prop_count = write_points("props.bin", np.concatenate([tidy(place_props(w, openings, OUT), w, KINDS), *(place.parked(w) for place in (station, market, waldstrasse, church, oberndorfer))]), origin)
     street_count = write_streets(build_streets(houses, site), origin)
     meta = {
         "columns": w["surface"].shape[1], "rows": w["surface"].shape[0],

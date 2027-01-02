@@ -9,7 +9,7 @@ from scipy import ndimage
 from landuse import CODE
 
 GREEN = 0.02  # Grünanteil, ab dem eine Fläche bewachsen ist
-MATERIALS = ("asphalt", "concrete", "paving", "brick", "gravel", "paver", "granite")  # Reihenfolge wie in web/ground.js, dort stehen die Farben. Die letzten beiden nur von Hand
+MATERIALS = ("asphalt", "concrete", "paving", "brick", "gravel", "paver", "granite", "tar")  # Reihenfolge wie in web/ground.js, dort stehen die Farben. Die letzten drei nur von Hand
 ARCHED = 8  # dazugezählt: Das öffentliche Pflaster liegt hier in Segmentbögen (market.py), nur mit Nummern bis 4
 
 

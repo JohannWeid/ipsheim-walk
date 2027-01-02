@@ -20,6 +20,7 @@ from church_looks import CHURCH_FRONTS, CHURCH_LOOKS, RECTORY
 from facades import (ARCHED, BAND, BLUE, BROWN, DOOR, GARAGE, GATE, GLASS, MUNTIN, NARROW, PLANKS, ROLLER, SHUTTER, SMALL, WHITE, WINDOW, facades_of, row, with_shutters)
 from ground import field_from_mask, height_on
 from market_looks import MARKET_FRONTS, MARKET_LOOKS
+from oberndorfer_looks import OBER_FRONTS, OBER_LOOKS
 from surface import MATERIALS
 from waldstrasse_looks import WALD_FRONTS, WALD_LOOKS
 
@@ -70,7 +71,7 @@ LOOKS = {
     "1671706": ((210, 232, 194), (190, 92, 70), (166, 174, 172)),
     "1672097": ((246, 224, 160), (186, 82, 72), (124, 88, 68)),
     "1671704": ((248, 222, 150), (176, 84, 68), (240, 234, 220)),
-    **MARKET_LOOKS, **WALD_LOOKS, **CHURCH_LOOKS,
+    **MARKET_LOOKS, **WALD_LOOKS, **CHURCH_LOOKS, **OBER_LOOKS,
 }
 
 
@@ -150,7 +151,7 @@ FRONTS = {
     ("1672097", 312.9): [*row(GATE, (5.5, 20.75, 23.65), 1.0, 2.3, 2.6, (150, 104, 72)), *row(MUNTIN, (1.5, 10.1, 12.9, 15.7, 28.4), 1.85, 1.0, 1.5)],
     ("1672097", 223.2): row(MUNTIN, (2.2, 5.76), 1.75, 1.0, 1.5),
     ("1672097", 42.8): [*row(DOOR, (1.7, 3.6), 0.1, 1.0, 2.15, (150, 158, 150)), *row(MUNTIN, (6.1,), 1.75, 1.0, 1.5)],
-    **MARKET_FRONTS, **WALD_FRONTS, **CHURCH_FRONTS,
+    **MARKET_FRONTS, **WALD_FRONTS, **CHURCH_FRONTS, **OBER_FRONTS,
 }
 # Löcher in Wänden: u von bis, z von bis
 HOLES = {("1672348", 62): (5.95, 9.95, 0.1, 6.15), ("1672255", 34): (6.95, 9.75, 0.06, 2.6)}
@@ -505,10 +506,10 @@ def winery(k):
             k.block(x, z, (0.5, 0.24, 0.5), STONE, -0.25, i * 0.25, jitter=0.08)
         k.block(x, z, (0.62, 0.09, 0.62), CONCRETE, -0.25, 1.5)
         k.solids.append([x, z, 0.36])
-    grey = (150, 150, 148)
+    grey = (146, 160, 170)
     k.fence([(-233.5, 144.3), (-233.2, 146.6), (-233.5, 149.0), (-235.0, 152.0), (-237.0, 155.0)], grey, 1.15, 0.35)
     k.fence([(-230.0, 138.9), (-227.6, 137.4), (-224.6, 136.9)], grey, 1.1, 0.35)
-    k.fence([(-224.6, 136.9), (-222.6, 135.6), (-221.0, 133.4)], (150, 104, 74), 1.2, 0.35)
+    k.fence([(-224.6, 136.9), (-222.6, 135.6), (-221.0, 133.4)], grey, 1.2, 0.35)
     a, b = np.array([-233.75, 149.6]), np.array([-235.2, 152.5])
     turn, m = float(np.arctan2(a[1] - b[1], b[0] - a[0])) + np.pi, (a + b) / 2 + (0.35, -0.12)
     k.signs.append(["banner", "Weingut|Hofmann", m[0], k.soil(*m) + 0.95, m[1], turn, 2.6, 0.95])

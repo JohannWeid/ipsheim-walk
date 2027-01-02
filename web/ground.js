@@ -70,23 +70,24 @@ const PAINT = /* glsl */ `
   vec2 cells = vec2(textureSize(uD, 0));
   int stuff = int(texelFetch(uD, ivec2((uv + sway) * cells), 0).b * 12.75 + 0.5) % 8;
   bool arched = texelFetch(uD, ivec2(uv * cells), 0).b > 0.6; // ab Nummer 8, siehe ARCHED in tools/surface.py
-  // Graues Pflaster (5) liegt auch auf dem Gehsteig und endet scharf: Anteil aus den vier Nachbarn statt Treppen
+  // Graues Pflaster (5) und Asphalt (7) liegen auch auf dem Gehsteig und enden scharf: Anteil aus den vier Nachbarn statt Treppen
   vec2 cell = uv * cells - 0.5, f = fract(cell);
   ivec2 o = ivec2(floor(cell));
   vec4 four = floor(vec4(texelFetch(uD, o, 0).b, texelFetch(uD, o + ivec2(1, 0), 0).b, texelFetch(uD, o + ivec2(0, 1), 0).b, texelFetch(uD, o + 1, 0).b) * 12.75 + 0.5);
-  vec4 grey = vec4(equal(four, vec4(5.0))), part = vec4((1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y);
-  bool paver = dot(part, grey) > 0.5;
+  vec4 grey = vec4(equal(four, vec4(5.0))), both = grey + vec4(equal(four, vec4(7.0))), part = vec4((1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y);
+  bool paver = dot(part, grey) > 0.5, paved = !paver && dot(part, both) > 0.5;
   if (paver) stuff = 5;
-  else if (stuff == 5) { // verwackelt ins Pflaster geraten: der nächste andere Belag
-    vec4 rest = part * (1.0 - grey);
+  else if (paved) stuff = 7;
+  else if (stuff == 5 || stuff == 7) { // verwackelt hineingeraten: der nächste andere Belag
+    vec4 rest = part * (1.0 - both);
     float most = max(max(rest.x, rest.y), max(rest.z, rest.w));
     stuff = int(rest.x == most ? four.x : rest.y == most ? four.y : rest.z == most ? four.z : four.w) % 8;
   }
-  vec3 court = stuff == 0 ? rgb(166.0, 160.0, 154.0) * grain : stuff == 1 ? rgb(196.0, 188.0, 176.0) * slabs
+  vec3 court = stuff == 0 || stuff == 7 ? rgb(166.0, 160.0, 154.0) * grain : stuff == 1 ? rgb(196.0, 188.0, 176.0) * slabs
     : stuff == 2 ? rgb(208.0, 182.0, 142.0) * sett : stuff == 3 ? rgb(206.0, 164.0, 142.0) * sett : stuff == 4 ? rgb(200.0, 178.0, 146.0) * grain
     : stuff == 5 ? pavers(p, vec2(0.3, 0.2), PAVER_TONE, aa) : pavers(p, vec2(0.19, 0.17), rgb(178.0, 176.0, 172.0), aa);
   vec3 arc = arched ? arcs(p, aa) * mix(0.95, 1.03, smoothstep(0.42, 0.58, n1.b)) : cobble; // rund um den Marktplatz
-  vec3 cobbled = paver ? pavers(p, vec2(0.3, 0.2), PAVER_TONE, aa) : arc;
+  vec3 cobbled = paver ? pavers(p, vec2(0.3, 0.2), PAVER_TONE, aa) : any(equal(four, vec4(7.0))) ? rgb(150.0, 147.0, 147.0) * grain : arc; // Asphalt reicht bis an die Grenze, sonst bliebe ein heller Saum
   cobble = cobbled;
   court *= mix(0.94, 1.04, smoothstep(0.44, 0.56, n1.b));
   cobble = mix(cobble, court, cover(lots.x, aa));
@@ -96,7 +97,7 @@ const PAINT = /* glsl */ `
 
   // Gehsteig mit Bordstein
   vec3 slab = rgb(232.0, 220.0, 198.0) * mix(0.97, mix(0.8, 1.05, stone.g), near) * mix(0.94, 1.03, smoothstep(0.4, 0.6, n2.g));
-  if (arched || paver) slab = cobbled;
+  if (arched || paver || any(equal(four, vec4(7.0)))) slab = cobbled;
   col = mix(col, slab, cover(a.y, aa));
 
   // Fahrbahn mit Flicken, Spuren und heller Rinne
